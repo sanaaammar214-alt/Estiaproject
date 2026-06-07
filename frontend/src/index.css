@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ */
+/*  Thème Station A — Light corporate, accent orange (web.station-a.ma) */
+/*  Les tokens deviennent des classes : bg-bg, bg-accent-soft, text-navy */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-bg: #FFFFFF;
+  --color-bg-soft: #FFF8F4;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F5F5F5;
+  --color-border: #E8E8E8;
+  --color-accent: #E8611A;
+  --color-accent-hover: #D4530F;
+  --color-accent-light: #FF8C42;
+  --color-accent-soft: #FFE8DA;
+  --color-teal: #00A896;
+  --color-teal-soft: #E6F7F5;
+  --color-blue: #4A90D9;
+  --color-blue-soft: #EBF4FB;
+  --color-navy: #0D1B2A;
+  --color-text: #1a1a2e;
+  --color-muted: #555555;
+  --color-muted-2: #999999;
+  --color-success: #00C896;
+
+  /* Polices : génèrent font-syne (titres) et font-inter (corps) */
+  --font-syne: "Syne", "Inter", system-ui, sans-serif;
+  --font-inter: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Réinitialisation douce + base claire */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Barre de défilement discrète et accordée au thème clair */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #e0e0e0;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #cccccc;
+}
+
+/* Animation des points de l'indicateur de saisie */
+@keyframes typing-bounce {
+  0%,
+  80%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.dot-typing {
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+
+/* Apparition douce des bulles de message */
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-message-in {
+  animation: message-in 0.28s ease-out both;
+}
+
+/* Légère oscillation des bulles flottantes du hero */
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.animate-float-soft {
+  animation: float-soft 3.5s ease-in-out infinite;
+}

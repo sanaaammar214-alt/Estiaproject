@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Station A Widget Test</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Inter, system-ui, sans-serif;
+        background: #0f0f0f;
+        color: #fff;
+      }
+      .page-shell {
+        min-height: 100vh;
+        padding: 48px 24px 140px;
+        background: linear-gradient(180deg, #151515 0%, #0a0a0a 100%);
+      }
+      .brand {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: clamp(2.2rem, 4vw, 4rem);
+        line-height: 1.05;
+        color: #ffffff;
+      }
+      .brand p {
+        color: rgba(255,255,255,0.75);
+        font-size: 1.1rem;
+        max-width: 760px;
+        margin-top: 18px;
+        line-height: 1.8;
+      }
+      .hero-note {
+        margin-top: 32px;
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(232,98,42,0.12);
+        color: #fff;
+        padding: 14px 18px;
+        border-radius: 18px;
+        border: 1px solid rgba(232,98,42,0.3);
+        font-weight: 600;
+      }
+      .hero-note span {
+        display: inline-flex;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        align-items: center;
+        justify-content: center;
+        background: #E8622A;
+        color: #fff;
+        font-weight: 800;
+      }
+      .content {
+        margin-top: 64px;
+        display: grid;
+        gap: 24px;
+        max-width: 980px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .card {
+        padding: 28px;
+        border-radius: 24px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+        backdrop-filter: blur(18px);
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 1.35rem;
+        color: #fff;
+      }
+      .card p {
+        color: rgba(255,255,255,0.75);
+        line-height: 1.7;
+        margin-top: 12px;
+      }
+      .footer-note {
+        max-width: 980px;
+        margin: 72px auto 0;
+        color: rgba(255,255,255,0.65);
+        font-size: 0.95rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-shell">
+      <div class="brand">
+        <h1>Station A — widget de chat intégré</h1>
+        <p>Testez le widget embarquable dans un contexte simple. Le bouton orange en bas à droite ouvre le chat flottant de Station A.</p>
+        <div class="hero-note">
+          <span>A</span>
+          <div>Inclus : chat en direct, suggestions rapides et connexion API</div>
+        </div>
+      </div>
+      <div class="content">
+        <div class="card">
+          <h2>Simulez votre site stationa.co</h2>
+          <p>Cette page de test montre comment le widget s'intègre sur n'importe quelle page web. Le chat fonctionne avec l'API locale de Station A sur <code>http://localhost:8000/chat</code>.</p>
+        </div>
+        <div class="card">
+          <h2>Instructions</h2>
+          <p>Ouvrez le chat avec le bouton flottant en bas à droite et utilisez l'une des suggestions rapides ou saisissez une question manuelle.</p>
+        </div>
+      </div>
+    </div>
+    <script src="./widget.js"></script>
+  </body>
+</html>

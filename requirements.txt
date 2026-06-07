@@ -1,0 +1,35 @@
+# === API ===
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+
+# === RAG : LangChain + ChromaDB ===
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-chroma>=0.1.4
+langchain-text-splitters>=0.3.0
+chromadb>=0.5.0
+
+# === Modèles / fournisseurs — PHASE DEV (gratuit) ===
+langchain-groq>=0.1.0
+langchain-huggingface>=0.1.0
+
+# === Modèles / fournisseurs — PROD (soutenance : Voyage + Claude) ===
+# Décommenter avant la soutenance. NB : langchain-voyageai n'a pas (encore)
+# de release compatible Python 3.14 -> utiliser Python 3.11/3.12 pour la prod.
+# langchain-anthropic>=0.3.0
+# langchain-voyageai>=0.1.4
+# anthropic>=0.40.0
+# voyageai>=0.3.0
+
+# === Parsing & utilitaires ===
+python-frontmatter>=1.1.0
+tiktoken>=0.7.0
+python-dotenv>=1.0.0
+
+# === Backend existant (scraping / embeddings locaux) ===
+sentence-transformers>=2.2.2
+PyPDF2>=3.0.0
+beautifulsoup4>=4.13.0
+requests>=2.31.0
+tqdm>=4.65.0

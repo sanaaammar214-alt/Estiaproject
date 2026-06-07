@@ -1,0 +1,61 @@
+# =============================================================================
+# Secrets & environnement — NE JAMAIS COMMITER
+# =============================================================================
+# NB : git ne gère PAS les commentaires en fin de ligne -> toujours sur leur propre ligne.
+.env
+.env.*
+# On garde uniquement le modèle (sans valeurs réelles) :
+!.env.example
+
+# =============================================================================
+# Python
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+.venv/
+venv/
+env/
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# =============================================================================
+# Node / Frontend
+# =============================================================================
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# =============================================================================
+# Bases de données / persistance
+# =============================================================================
+*.sqlite3
+*.sqlite
+*.db
+
+# ChromaDB — base vectorielle générée par l'ingestion (rag/config.py: CHROMA_DIR).
+# La knowledge-base source (data/knowledge-base/) reste, elle, versionnée.
+data/chroma_db/
+
+# =============================================================================
+# Logs & fichiers temporaires
+# =============================================================================
+*.log
+backend.log
+
+# =============================================================================
+# Outils / IDE / OS
+# =============================================================================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/settings.local.json
