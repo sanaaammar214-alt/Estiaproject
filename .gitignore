@@ -59,3 +59,11 @@ Thumbs.db
 .idea/
 .vscode/
 .claude/settings.local.json
+
+# =============================================================================
+# Artefacts régénérables (ne pas versionner)
+# =============================================================================
+# Sortie du skill graphify (graphe de connaissances reconstruit à la demande).
+graphify-out/
+# Résultats de tests générés.
+test_results.json

@@ -1,0 +1,303 @@
+// =============================================================
+// STATIONIA — Power BI DAX Measures
+// Station A Corporation — Incubateur entrepreneurial marocain
+//
+// Brand palette
+//   Primary  : #1B4F72   (bleu profond)
+//   Accent   : #F39C12   (orange)
+//   Fond     : #F8F9FA   (gris clair)
+//
+// HOW TO USE
+//   1. In Power BI Desktop open the "Modeling" ribbon.
+//   2. Click "New measure" for each block below.
+//   3. Copy the formula (everything after the first "=").
+//   4. Rename the measure to match the label on the left of "=".
+//
+// PREREQUISITE
+//   A continuous Date table named "Calendrier" must exist.
+//   Create it via: Modeling → New table →
+//     Calendrier = CALENDAR(DATE(2023,1,1), TODAY())
+//   Then mark it as a Date table and relate it to
+//   v_leads_summary[create_date].
+// =============================================================
+
+
+// -----------------------------------------------------------
+// TABLE : v_leads_summary  (table principale des leads)
+// -----------------------------------------------------------
+
+// 1. Nombre total de leads ESTIA
+Total Leads =
+    COUNTROWS(v_leads_summary)
+
+
+// 2. Leads arrivés à l'étape "Converti"
+Leads Gagnés =
+    CALCULATE(
+        [Total Leads],
+        v_leads_summary[stage] = "Converti"
+    )
+
+
+// 3. Taux de conversion brut (décimal 0–1, utilisé dans les calculs)
+Taux de Conversion =
+    DIVIDE(
+        [Leads Gagnés],
+        [Total Leads],
+        0
+    )
+
+
+// 4. Taux de conversion formaté pour affichage dans les KPI cards
+Taux de Conversion % =
+    FORMAT([Taux de Conversion], "0.0%")
+
+
+// 5. Leads créés ce mois (mois calendaire courant)
+Leads Ce Mois =
+    CALCULATE(
+        [Total Leads],
+        DATESMTD(Calendrier[Date])
+    )
+
+
+// 6. Leads créés le mois précédent (M-1)
+Leads Mois Précédent =
+    CALCULATE(
+        [Total Leads],
+        PREVIOUSMONTH(Calendrier[Date])
+    )
+
+
+// 7. Évolution MoM — variation absolue
+Δ Leads MoM =
+    [Leads Ce Mois] - [Leads Mois Précédent]
+
+
+// 8. Évolution MoM — pourcentage (Month over Month %)
+Évolution MoM % =
+    DIVIDE(
+        [Δ Leads MoM],
+        [Leads Mois Précédent],
+        BLANK()
+    )
+
+
+// 9. Leads cette semaine (lundi → aujourd'hui)
+Leads Cette Semaine =
+    CALCULATE(
+        [Total Leads],
+        FILTER(
+            ALL(Calendrier[Date]),
+            Calendrier[Date] >= (TODAY() - WEEKDAY(TODAY(), 2) + 1)
+                && Calendrier[Date] <= TODAY()
+        )
+    )
+
+
+// 10. Leads la semaine précédente (lundi-1 → dimanche-1)
+Leads Semaine Précédente =
+    CALCULATE(
+        [Total Leads],
+        FILTER(
+            ALL(Calendrier[Date]),
+            Calendrier[Date] >= (TODAY() - WEEKDAY(TODAY(), 2) + 1 - 7)
+                && Calendrier[Date] <  (TODAY() - WEEKDAY(TODAY(), 2) + 1)
+        )
+    )
+
+
+// 11. Évolution WoW (Week over Week %)
+Évolution WoW % =
+    DIVIDE(
+        [Leads Cette Semaine] - [Leads Semaine Précédente],
+        [Leads Semaine Précédente],
+        BLANK()
+    )
+
+
+// 12. Programme #1 — nom du programme avec le plus de leads
+Top Programme =
+    CALCULATE(
+        FIRSTNONBLANK(v_leads_summary[programme], 1),
+        TOPN(
+            1,
+            VALUES(v_leads_summary[programme]),
+            [Total Leads],
+            DESC
+        )
+    )
+
+
+// 13. Nombre de leads du programme #1
+Top Programme Leads =
+    CALCULATE(
+        [Total Leads],
+        TOPN(
+            1,
+            VALUES(v_leads_summary[programme]),
+            [Total Leads],
+            DESC
+        )
+    )
+
+
+// 14. Objectif conversion (cible: 30 %)
+// Modifier ici pour changer la cible globale.
+Objectif Conversion = 0.30
+
+
+// 15. Écart taux de conversion vs objectif (points de %)
+Écart vs Objectif =
+    [Taux de Conversion] - [Objectif Conversion]
+
+
+// 16. Indicateur couleur objectif (pour conditional formatting)
+// Retourne 1 (vert), 0 (orange), -1 (rouge)
+Statut Objectif =
+    SWITCH(
+        TRUE(),
+        [Taux de Conversion] >= [Objectif Conversion],          1,
+        [Taux de Conversion] >= [Objectif Conversion] * 0.70,   0,
+                                                                -1
+    )
+
+
+// 17. Leads par pôle B2G
+Leads B2G =
+    CALCULATE([Total Leads], v_leads_summary[pole] = "B2G")
+
+
+// 18. Leads par pôle B2B/B2C
+Leads B2B_B2C =
+    CALCULATE([Total Leads], v_leads_summary[pole] = "B2B/B2C")
+
+
+// 19. Leads par pôle Twiza
+Leads Twiza =
+    CALCULATE([Total Leads], v_leads_summary[pole] = "Twiza")
+
+
+// -----------------------------------------------------------
+// TABLE : v_chatbot_sessions
+// -----------------------------------------------------------
+
+// 20. Sessions chatbot totales
+Sessions Totales =
+    SUM(v_chatbot_sessions[session_count])
+
+
+// 21. Langue majoritaire (langue avec le plus de sessions)
+Langue Majoritaire =
+    CALCULATE(
+        FIRSTNONBLANK(v_chatbot_sessions[language], 1),
+        TOPN(
+            1,
+            VALUES(v_chatbot_sessions[language]),
+            [Sessions Totales],
+            DESC
+        )
+    )
+
+
+// 22. Messages totaux échangés
+Messages Totaux =
+    SUM(v_chatbot_sessions[total_messages])
+
+
+// 23. Moyenne de messages par session
+Avg Messages par Session =
+    DIVIDE(
+        [Messages Totaux],
+        [Sessions Totales],
+        0
+    )
+
+
+// 24. Sessions ayant généré un lead
+Sessions Avec Lead =
+    SUM(v_chatbot_sessions[sessions_with_lead])
+
+
+// 25. Taux de conversion chatbot → lead
+Taux Lead Session =
+    DIVIDE(
+        [Sessions Avec Lead],
+        [Sessions Totales],
+        0
+    )
+
+
+// 26. Sessions en français
+Sessions Français =
+    CALCULATE(
+        [Sessions Totales],
+        v_chatbot_sessions[language] = "fr"
+    )
+
+
+// 27. Sessions en arabe
+Sessions Arabe =
+    CALCULATE(
+        [Sessions Totales],
+        v_chatbot_sessions[language] = "ar"
+    )
+
+
+// 28. Sessions en darija
+Sessions Darija =
+    CALCULATE(
+        [Sessions Totales],
+        v_chatbot_sessions[language] = "darija"
+    )
+
+
+// -----------------------------------------------------------
+// TABLE : v_leads_by_programme
+// -----------------------------------------------------------
+
+// 29. Taux de conversion par programme (mesure de contexte)
+Taux Conversion Programme =
+    DIVIDE(
+        SUM(v_leads_by_programme[leads_convertis]),
+        SUM(v_leads_by_programme[total_leads]),
+        0
+    )
+
+
+// -----------------------------------------------------------
+// TABLE : v_campaign_results
+// -----------------------------------------------------------
+
+// 30. Nombre de campagnes envoyées
+Campagnes Totales =
+    DISTINCTCOUNT(v_campaign_results[campaign_name])
+
+
+// 31. Total destinataires toutes campagnes
+Total Destinataires =
+    SUM(v_campaign_results[total_recipients])
+
+
+// 32. Total messages envoyés
+Total Envoyés =
+    SUM(v_campaign_results[sent_count])
+
+
+// 33. Taux d'envoi global
+Taux Envoi Campagne =
+    DIVIDE(
+        [Total Envoyés],
+        [Total Destinataires],
+        0
+    )
+
+
+// 34. Leads générés par campagne (via join avec v_leads_summary)
+// Nécessite une relation entre v_campaign_results[programme]
+// et v_leads_summary[programme].
+Leads Via Campagne =
+    CALCULATE(
+        [Total Leads],
+        NOT ISBLANK(v_leads_summary[programme])
+    )

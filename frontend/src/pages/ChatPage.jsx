@@ -18,6 +18,12 @@ const LANGS = [
   { code: "dar", flag: "🇲🇦", label: "Darija",     sub: "نكملو بالدارجة" },
 ];
 
+const SUGGESTIONS = {
+  fr:  ["Qu'est-ce que Station A ?", "Quels programmes proposez-vous ?", "Comment candidater ?", "Qui peut bénéficier ?"],
+  ar:  ["ما هي Station A ؟", "ما هي البرامج المتاحة؟", "كيف أتقدم بطلب؟", "ما هي شروط الاستفادة؟"],
+  dar: ["Chno hiya Station A?", "Chno huma les programmes?", "Kifach ncandidat?", "Chkoun li ystafid?"],
+};
+
 /**
  * Page de conversation avec ESTIA.
  * Gère le chat RAG + l'analyse automatique du profil après 5 messages.
@@ -25,11 +31,11 @@ const LANGS = [
 function ChatPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { messages, sessionId, loading, sendMessage, addProfileCard } = useChat();
+  const [language, setLanguage] = useState(null);
+  const { messages, sessionId, loading, sendMessage, addProfileCard } = useChat(language);
   const { profileData, isAnalyzing, analyzeProfile } = useProfile();
   const { setProfile } = useApp();
   const [input, setInput] = useState("");
-  const [language, setLanguage] = useState(null);
 
   // Garde-fous : éviter de déclencher / afficher / pré-remplir plusieurs fois.
   const analyzeTriggeredRef = useRef(false);
@@ -149,13 +155,30 @@ function ChatPage() {
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex max-w-3xl flex-col gap-5">
+          <div className="mx-auto flex max-w-3xl flex-col gap-5" dir={language === "ar" ? "rtl" : "ltr"}>
             {messages.map((msg) =>
               msg.type === "profile" ? (
                 <ProfileCard key={msg.id} profile={msg.profile} onCandidater={() => navigate("/candidature")} />
               ) : (
                 <MessageBubble key={msg.id} message={msg} />
               )
+            )}
+            {userCount === 0 && language && (
+              <div className="flex flex-wrap gap-2 mt-1">
+                {(SUGGESTIONS[language] ?? []).map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => handleSuggestion(q)}
+                    className="rounded-full px-4 py-2 transition-colors"
+                    style={{ background: "#fff8f0", color: "#1B4F72", border: "1px solid #F39C12", fontSize: "13px" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = "#F39C12"; e.currentTarget.style.color = "#ffffff"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = "#fff8f0"; e.currentTarget.style.color = "#1B4F72"; }}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
             )}
             {(loading || isAnalyzing) && <TypingIndicator />}
             <div ref={endRef} />

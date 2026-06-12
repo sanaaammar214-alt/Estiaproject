@@ -1,0 +1,83 @@
+/* =========================================================
+   STATIONIA — Dark Analytics Dashboard tokens
+   Applied when an ancestor has data-theme="dark"
+
+   Also overrides the existing Tailwind v4 @theme vars so that
+   legacy components (Tile, ProgrammeBars, etc.) adapt to dark
+   mode automatically without any code changes.
+   ========================================================= */
+
+[data-theme="dark"] {
+  /* ── New db-* design tokens ───────────────────────────── */
+  --db-bg:             #0f1117;
+  --db-surface:        #161b27;
+  --db-surface-hover:  #1e2638;
+  --db-border:         #2a2f3e;
+  --db-text:           #e2e8f0;
+  --db-text-muted:     #94a3b8;
+  --db-text-hint:      #64748b;
+  --db-accent:         #F39C12;
+  --db-accent-blue:    #378ADD;
+  --db-accent-green:   #1D9E75;
+  --db-accent-purple:  #7F77DD;
+  --db-success:        #4ade80;
+  --db-danger:         #f87171;
+
+  /* ── Override Tailwind v4 @theme vars so legacy components
+        (Tile, ProgrammeBars, LeadsTable …) go dark for free ── */
+  --color-bg:          #0f1117;
+  --color-bg-soft:     #0f1117;
+  --color-surface:     #161b27;
+  --color-surface-2:   #1e2638;
+  --color-border:      #2a2f3e;
+  --color-text:        #e2e8f0;
+  --color-muted:       #94a3b8;
+  --color-muted-2:     #64748b;
+  --color-accent:      #F39C12;
+  --color-accent-soft: rgba(243, 156, 18, 0.12);
+  --color-navy:        #1e2638;
+  --color-success:     #4ade80;
+}
+
+/* ── Dark scrollbar ─────────────────────────────────────── */
+[data-theme="dark"] *::-webkit-scrollbar        { width: 5px; height: 5px; }
+[data-theme="dark"] *::-webkit-scrollbar-track  { background: transparent; }
+[data-theme="dark"] *::-webkit-scrollbar-thumb  { background: #2a2f3e; border-radius: 9999px; }
+[data-theme="dark"] *::-webkit-scrollbar-thumb:hover { background: #3a4050; }
+
+/* ── Skeleton shimmer ───────────────────────────────────── */
+@keyframes db-shimmer {
+  0%   { background-position: -800px 0; }
+  100% { background-position:  800px 0; }
+}
+.db-skeleton {
+  background: linear-gradient(
+    90deg,
+    #161b27 0%, #161b27 25%,
+    #1e2638 50%,
+    #161b27 75%, #161b27 100%
+  );
+  background-size: 800px 100%;
+  animation: db-shimmer 1.6s ease-in-out infinite;
+}
+
+/* ── Animated bars (LanguageStats) ─────────────────────── */
+.db-bar-animated {
+  transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Card hover lift ─────────────────────────────────────── */
+.db-card {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.db-card:hover {
+  border-color: #3a4050 !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* ── Focus ring (a11y) ───────────────────────────────────── */
+[data-theme="dark"] button:focus-visible,
+[data-theme="dark"] a:focus-visible {
+  outline: 2px solid #F39C12;
+  outline-offset: 2px;
+}

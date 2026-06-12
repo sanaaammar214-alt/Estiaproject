@@ -3,7 +3,7 @@
 
 // URL de base lue depuis l'environnement Vite ; repli sur localhost en dev.
 export const API_URL =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
+  import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:8080";
 
 /**
  * Détecte si un texte est rédigé en arabe / darija (graphie arabe).
@@ -36,11 +36,13 @@ export function createSessionId() {
  * @param {string} sessionId - Identifiant de session courant.
  * @returns {Promise<{reply: string, sources: string[], session_id: string, language: string}>}
  */
-export async function sendMessage(message, sessionId) {
+export async function sendMessage(message, sessionId, language = "fr") {
+  // Frontend uses "dar" internally; backend system prompt expects "darija".
+  const lang = language === "dar" ? "darija" : language;
   const res = await fetch(`${API_URL}/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, session_id: sessionId }),
+    body: JSON.stringify({ message, session_id: sessionId, language: lang }),
   });
 
   if (!res.ok) {
@@ -90,6 +92,114 @@ export async function submitLead(lead) {
 
   if (!res.ok) {
     throw new Error(`Envoi de la candidature échoué (${res.status})`);
+  }
+  return await res.json();
+}
+
+// =============================================================================
+// Tableau de bord ESTIA (Odoo CRM) — voir api/routes/odoo_dashboard.py
+// =============================================================================
+
+/**
+ * Récupère les agrégats du tableau de bord (leads par pôle / programme / mois).
+ * @returns {Promise<object>} { total_leads, leads_par_pole, leads_par_programme,
+ *   leads_par_mois, taux_conversion, odoo_disponible }
+ */
+export async function fetchDashboardStats() {
+  const res = await fetch(`${API_URL}/dashboard/stats`);
+  if (!res.ok) {
+    throw new Error(`Statistiques indisponibles (${res.status})`);
+  }
+  return await res.json();
+}
+
+/**
+ * Récupère les derniers leads, filtrables par pôle et/ou programme.
+ * @param {{limite?: number, pole?: string|null, programme?: string|null}} [params]
+ *   - pole : « B2G » | « B2B/B2C » (avec slash) | « Twiza ».
+ *   - programme : token (ex. « Fikra »).
+ * @returns {Promise<{leads: object[], odoo_disponible: boolean}>}
+ */
+export async function fetchDashboardLeads({ limite = 50, pole = null, programme = null } = {}) {
+  const params = new URLSearchParams({ limite: String(limite) });
+  if (pole) params.set("pole", pole);
+  if (programme) params.set("programme", programme);
+  const res = await fetch(`${API_URL}/dashboard/leads?${params.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Leads indisponibles (${res.status})`);
+  }
+  return await res.json();
+}
+
+/**
+ * Récupère les prévisions et alertes du tableau de bord.
+ * @returns {Promise<object>} { prevision_semaine_prochaine, programme_en_hausse,
+ *   taux_conversion_prevu, tendance_mensuelle, leads_par_semaine, alertes, odoo_disponible }
+ */
+export async function fetchDashboardPredictions() {
+  const res = await fetch(`${API_URL}/dashboard/predictions`);
+  if (!res.ok) {
+    throw new Error(`Prévisions indisponibles (${res.status})`);
+  }
+  return await res.json();
+}
+
+/**
+ * Notifie un changement d'étape CRM (POST /crm/stage-changed).
+ *
+ * ⚠️ Ce hook déclenche les notifications transactionnelles (WhatsApp/Email) liées
+ * au passage old_stage → new_stage. Il NE persiste PAS l'étape dans Odoo : la
+ * table met à jour l'affichage de façon optimiste côté client.
+ *
+ * @param {{name: string, telephone?: string|null, email?: string|null,
+ *   language?: string|null, programme?: string|null, old_stage: string,
+ *   new_stage: string, opted_in_whatsapp?: boolean, odoo_lead_id?: number|null}} payload
+ * @returns {Promise<{status: string, odoo_lead_id?: number|null, notifications: object|null}>}
+ */
+export async function changeLeadStage(payload) {
+  const res = await fetch(`${API_URL}/crm/stage-changed`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`Changement d'étape échoué (${res.status})`);
+  }
+  return await res.json();
+}
+
+/**
+ * Génère un message marketing via ESTIA (repli « démo » côté backend si Claude indisponible).
+ * @param {{segment: string, programme: string, canal: string}} payload
+ * @returns {Promise<{message: string, objet: string, cta: string, source: string}>}
+ */
+export async function generateMarketingMessage(payload) {
+  const res = await fetch(`${API_URL}/dashboard/marketing/message`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`Génération du message échouée (${res.status})`);
+  }
+  return await res.json();
+}
+
+/**
+ * Diffuse une campagne marketing en masse (WhatsApp ou Email).
+ * @param {{message: {message: string, objet: string, cta: string},
+ *   recipients: object[], canal: "whatsapp"|"email"}} payload
+ * @returns {Promise<object>} { channel, total, sent, skipped, failed, disabled,
+ *   results, notifications_disponibles }
+ */
+export async function sendCampaign(payload) {
+  const res = await fetch(`${API_URL}/dashboard/marketing/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`Envoi de la campagne échoué (${res.status})`);
   }
   return await res.json();
 }

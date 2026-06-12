@@ -48,8 +48,11 @@ function ConfirmationPage() {
           Candidature envoyée à Station A via ESTIA
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Merci pour votre candidature. L'équipe Station A vous contactera dans
-          les <span className="font-semibold text-text">48h</span>.
+          Votre candidature a été reçue. Vous allez recevoir une confirmation
+          par <span className="font-semibold text-text">WhatsApp et/ou Email</span>.
+          Si votre dossier est présélectionné, un membre de notre équipe vous
+          contactera par <span className="font-semibold text-text">téléphone</span> pour
+          un entretien.
         </p>
 
         {/* Numéro de contact */}

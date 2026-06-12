@@ -1,348 +1,178 @@
-"""API FastAPI exposant le chatbot RAG de Station A.
-
-Endpoints :
-    GET  /health   -> état du service
-    POST /chat     -> question -> réponse (multilingue) + sources
-    POST /lead     -> capture d'un prospect
-    POST /profile  -> analyse d'une conversation -> profil entrepreneur
-
-Caractéristiques :
-    - Multilingue : détecte FR / arabe / darija et répond dans la même langue.
-    - CORS activé pour le frontend.
-    - Compatibilité frontend : accepte ``message`` (et ``question``) ; renvoie
-      ``reply`` (alias de ``answer``), ``sources`` (noms de fichiers) et
-      ``session_id``. Les sources détaillées (avec score) sont aussi exposées
-      via ``sources_detailed``.
-
-Lancement :
-    uvicorn api.main:app --reload
-"""
+"""API FastAPI exposant le chatbot RAG de Station A."""
 from __future__ import annotations
 
 import json
 import logging
 import re
+import unicodedata
 import uuid
 from typing import List, Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, ValidationError
 
 from rag.chain import answer, get_llm
+from rag.recommendation import infer_programme, programme_label, recommendation_reason
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("stationa.api")
 
-app = FastAPI(
-    title="Station A — Chatbot RAG",
-    description="Assistant entrepreneurial basé sur la base de connaissances Station A.",
-    version="1.1.0",
-)
+app = FastAPI(title="Station A — Chatbot RAG", version="1.2.0")
 
-# CORS : ouvert pour le développement du frontend.
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Routeur dashboard Odoo — monté défensivement pour ne jamais bloquer le démarrage.
+# Routeur dashboard
 try:
     from api.routes.odoo_dashboard import router as dashboard_router
-
     app.include_router(dashboard_router)
-except Exception:  # pragma: no cover - filet de sécurité au démarrage
-    logger.exception("Routeur dashboard Odoo non monté")
+except Exception:
+    logger.exception("Routeur dashboard non monté")
 
-# --- Détection de langue -----------------------------------------------------
+# --- Historique sessions ---
+_SESSIONS: dict[str, List[dict]] = {}
+_HISTORY_MAX = 20
 
+def _get_history(session_id: str) -> List[dict]:
+    return _SESSIONS.get(session_id, [])
+
+def _append_history(session_id: str, role: str, content: str) -> None:
+    if not content:
+        return
+    convo = _SESSIONS.setdefault(session_id, [])
+    convo.append({"role": role, "content": content})
+    if len(convo) > _HISTORY_MAX:
+        del convo[:len(convo) - _HISTORY_MAX]
+
+# --- Détection langue ---
 _ARABIC_RE = re.compile(r"[؀-ۿ]")
-
-# Marqueurs de darija en graphie arabe.
-_DARIJA_AR_MARKERS = (
-    "واش", "بغيت", "بغينا", "شنو", "فين", "دابا", "بزاف", "خدمة",
-    "فلوس", "كاين", "علاش", "شحال", "ديال", "مزيان", "واخا", "كيفاش", "بحال",
-)
-
-# Marqueurs de darija en graphie latine (arabizi).
-_DARIJA_LATIN_MARKERS = {
-    "bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash",
-    "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari",
-    "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "daba",
-    "dyal", "mzyan", "mezian", "walo", "khoya", "sahbi", "zwin", "fin", "3afak",
-    "3la", "fhad", "hna", "chwiya", "mamzyanch",
-}
-
+_DARIJA_AR_MARKERS = ("واش", "بغيت", "بغينا", "شنو", "فين", "دابا", "بزاف", "خدمة", "فلوس", "كاين", "علاش", "شحال", "ديال", "مزيان", "واخا", "كيفاش", "بحال")
+_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "daba", "dyal", "mzyan", "mezian", "walo", "khoya", "sahbi", "zwin", "fin", "3afak", "3la", "fhad", "hna", "chwiya", "mamzyanch"}
 
 def detect_language(text: str) -> str:
-    """Détecte la langue d'une question : "fr", "ar" ou "darija".
-
-    Heuristique :
-        - Graphie arabe + marqueur darija -> "darija", sinon "ar".
-        - Graphie latine + marqueur darija (arabizi) -> "darija".
-        - Sinon -> "fr".
-
-    La détection sert surtout à localiser le message de repli ; Claude
-    s'aligne de toute façon sur la langue de la question.
-    """
     if not text:
         return "fr"
-
     if _ARABIC_RE.search(text):
-        if any(marker in text for marker in _DARIJA_AR_MARKERS):
-            return "darija"
-        return "ar"
-
+        return "darija" if any(m in text for m in _DARIJA_AR_MARKERS) else "ar"
     words = set(re.findall(r"[a-z0-9]+", text.lower()))
-    if words & _DARIJA_LATIN_MARKERS:
-        return "darija"
-    return "fr"
+    return "darija" if words & _DARIJA_LATIN_MARKERS else "fr"
 
-
-# --- Schémas -----------------------------------------------------------------
-
-
+# --- Schémas Pydantic ---
 class ChatRequest(BaseModel):
-    """Corps de requête du endpoint /chat.
-
-    Le frontend envoie ``message`` ; ``question`` est accepté comme alias.
-    """
-
-    message: Optional[str] = Field(None, description="Message de l'utilisateur.")
-    question: Optional[str] = Field(None, description="Alias de 'message'.")
-    session_id: Optional[str] = Field(None, description="Identifiant de session.")
-    history: Optional[List[str]] = Field(None, description="Historique (optionnel).")
-    language: Optional[str] = Field(
-        None, description="Forcer la langue (fr/ar/darija) ; sinon auto-détection."
-    )
-
+    message: Optional[str] = None
+    question: Optional[str] = None
+    session_id: Optional[str] = None
+    history: Optional[List[str]] = None
+    language: Optional[str] = None
     def get_text(self) -> str:
-        """Retourne le texte de la question (priorité à 'question')."""
         return (self.question or self.message or "").strip()
 
-
 class SourceDetail(BaseModel):
-    """Source détaillée ayant servi à construire la réponse."""
-
-    source: Optional[str] = Field(None, description="Nom du fichier source.")
-    title: Optional[str] = Field(None, description="Titre du document.")
-    category: Optional[str] = Field(None, description="Catégorie de la base.")
-    score: float = Field(..., description="Score de similarité (0 à 1).")
-
+    source: Optional[str] = None
+    title: Optional[str] = None
+    category: Optional[str] = None
+    score: float
 
 class ChatResponse(BaseModel):
-    """Réponse renvoyée par le endpoint /chat."""
-
-    answer: str = Field(..., description="Réponse générée.")
-    reply: str = Field(..., description="Alias de 'answer' (compatibilité frontend).")
-    sources: List[str] = Field(
-        default_factory=list, description="Noms de fichiers des sources (compat frontend)."
-    )
-    sources_detailed: List[SourceDetail] = Field(
-        default_factory=list, description="Sources avec titre, catégorie et score."
-    )
-    session_id: str = Field(..., description="Identifiant de session.")
-    language: str = Field(..., description="Langue détectée/utilisée.")
-
+    answer: str
+    reply: str
+    sources: List[str] = []
+    sources_detailed: List[SourceDetail] = []
+    session_id: str
+    language: str
 
 class Lead(BaseModel):
-    """Prospect capturé via le formulaire."""
-
     name: str
-    telephone: str
+    telephone: Optional[str] = None
     ville: Optional[str] = None
     secteur: Optional[str] = None
     message: Optional[str] = None
     source: Optional[str] = None
-    programme: Optional[str] = Field(
-        None, description="Token de programme (sinon extrait du message 'Programme souhaité : …')."
-    )
-    # --- Champs notifications (optionnels, rétro-compatibles) ---
-    email: Optional[str] = Field(None, description="Email du porteur (pour la confirmation email).")
-    language: Optional[str] = Field(
-        None, description="Langue de notification (fr/ar/darija) ; sinon détectée depuis le message."
-    )
-    opted_in_whatsapp: bool = Field(
-        False, description="Consentement WhatsApp explicite du porteur (obligatoire pour Meta)."
-    )
-
+    programme: Optional[str] = None
+    email: Optional[str] = None
+    language: Optional[str] = None
+    opted_in_whatsapp: bool = False
 
 class LeadResponse(BaseModel):
-    """Réponse à la création d'un prospect."""
-
     id: str
     status: str = "received"
     odoo_lead_id: Optional[int] = None
     odoo_status: str = "received"
-    notifications: Optional[dict] = Field(
-        None, description="Résultats des notifications WhatsApp/Email (best-effort)."
-    )
-
+    notifications: Optional[dict] = None
 
 class ProfileMessage(BaseModel):
-    """Un message de la conversation à analyser."""
-
-    role: str = Field(..., description="Rôle : 'user' ou 'assistant'.")
-    content: str = Field(..., description="Contenu du message.")
-
+    role: str
+    content: str
 
 class ProfileRequest(BaseModel):
-    """Corps de requête du endpoint /profile."""
-
-    messages: List[ProfileMessage] = Field(
-        default_factory=list, description="Historique de conversation (jusqu'à 5 derniers messages analysés)."
-    )
-    session_id: str = Field(..., description="Identifiant de session.")
-
+    messages: List[ProfileMessage]
+    session_id: str
 
 class ProfileResponse(BaseModel):
-    """Profil entrepreneur extrait de la conversation."""
-
     session_id: str
     profil: Optional[Literal["novice", "structure", "operationnel"]] = None
-    secteur: Optional[
-        Literal["agriculture", "textile", "tech", "artisanat", "commerce", "autre"]
-    ] = None
+    secteur: Optional[Literal["agriculture", "textile", "tech", "artisanat", "commerce", "autre"]] = None
     besoin: Optional[Literal["financement", "formation", "accompagnement", "marché"]] = None
     ville: Optional[str] = None
-    programme_recommande: Optional[
-        Literal[
-            "Lalla_Home",
-            "CraftPreneur",
-            "BoostJob",
-            "Robotika",
-            "Digipreneur",
-            "INDH",
-            "INDH_Khemisset",
-            "Fundpreneur_INDH",
-            "Fikra",
-            "Tamwil",
-            "Wajed",
-            "CFYE",
-        ]
-    ] = None
-    raison: str = Field("", description="Explication courte en français.")
-    confiance: float = Field(0.0, ge=0.0, le=1.0, description="Confiance de l'analyse (0 à 1).")
+    email: Optional[str] = None
+    programme_recommande: Optional[Literal["Lalla_Home", "CraftPreneur", "BoostJob", "Robotika", "Digipreneur", "INDH", "INDH_Khemisset", "Fundpreneur_INDH", "Fikra", "Tamwil", "Wajed", "CFYE", "Twiza_Market", "Banque_projets"]] = None
+    raison: str = ""
+    confiance: float = 0.0
 
-
-# Prompt système d'extraction de profil (réponse JSON stricte).
+# Prompt pour extraire les autres champs (sans programme)
 PROFILE_SYSTEM_PROMPT = """Tu es ESTIA, l'assistante IA de Station A Corporation.
-Analyse cette conversation et extrais le profil
-de l'entrepreneur pour recommander le bon programme.
-
-Programmes disponibles :
-- Lalla Home : femmes, autonomie économique, artisanat/métier
-- CraftPreneur : artisans, coopératives, produits artisanaux
-- BoostJob : chercheurs d'emploi, insertion professionnelle
-- Robotika : tech, robotique, formation, programmation
-- Digipreneur : e-commerce, digital, vente en ligne
-- INDH : porteurs de projets 18-40 ans, région Khémisset
-- Fundpreneur INDH : financement INDH, dossier de financement
-- Fikra : porteurs d'idées non encore concrétisées
-- Tamwil : projet structuré cherchant financement
-- Wajed : entreprise existante cherchant croissance
-
-PRIORITÉ ABSOLUE des règles (dans cet ordre) :
-1. Si genre=femme ET besoin=formation ET secteur artisanat/métier → Lalla_Home
-2. Si genre=femme ET besoin=autonomie économique → Lalla_Home
-3. Si secteur=artisanat ET besoin=digitalisation → CraftPreneur
-4. Si besoin=emploi/insertion → BoostJob
-5. Si secteur=robotique/tech → Robotika
-6. Si besoin=e-commerce → Digipreneur
-7. Si ville=Khémisset ET age 18-40 → INDH_Khemisset
-8. Si besoin=financement INDH → Fundpreneur_INDH
-9. Si novice + idée non concrétisée → Fikra
-10. Si projet structuré + financement → Tamwil
-11. Si entreprise existante → Wajed
-
-IMPORTANT : Une femme débutante cherchant
-une formation métier → Lalla_Home, PAS Fikra.
-
+Analyse cette conversation et extrais le profil de l'entrepreneur.
+Ne te préoccupe PAS du programme recommandé (il sera déterminé par d'autres règles).
 Réponds UNIQUEMENT en JSON valide.
 
-Schéma JSON attendu (utilise exactement ces clés et uniquement ces valeurs autorisées) :
+Schéma JSON attendu :
 {
   "profil": "novice" | "structure" | "operationnel" | null,
   "secteur": "agriculture" | "textile" | "tech" | "artisanat" | "commerce" | "autre" | null,
   "besoin": "financement" | "formation" | "accompagnement" | "marché" | null,
   "ville": "<nom de ville ou null>",
-  "programme_recommande": "Lalla_Home" | "CraftPreneur" | "BoostJob" | "Robotika" | "Digipreneur" | "INDH" | "INDH_Khemisset" | "Fundpreneur_INDH" | "Fikra" | "Tamwil" | "Wajed" | "CFYE" | null,
-  "raison": "<explication courte en français>",
-  "confiance": <nombre entre 0.0 et 1.0>
+  "email": "<email ou null>",
+  "raison": "<explication courte sur le profil>",
+  "confiance": <0.0 à 1.0>
 }
-Pour "programme_recommande", utilise EXACTEMENT l'un de ces identifiants, avec underscore (ex. "Lalla_Home", "Fundpreneur_INDH").
-Si les informations sont insuffisantes, mets "confiance" en dessous de 0.5 et "programme_recommande": null."""
-
+"""
 
 def _parse_json_object(text: str) -> dict:
-    """Extrait un objet JSON depuis la réponse du modèle.
-
-    Tolère d'éventuelles barrières Markdown (```json ... ```) et du texte
-    parasite autour de l'objet.
-
-    Raises:
-        ValueError: si aucun JSON valide ne peut être extrait.
-    """
     cleaned = text.strip()
     if cleaned.startswith("```"):
-        # Retire la barrière ```json ... ``` éventuelle.
         cleaned = cleaned.strip("`")
         if cleaned.lower().startswith("json"):
             cleaned = cleaned[4:]
     try:
-        return json.loads(cleaned)
+        parsed = json.loads(cleaned)
+        if isinstance(parsed, dict):
+            return parsed
     except json.JSONDecodeError:
         pass
-    # Repli : isole le premier objet {...}.
     start, end = cleaned.find("{"), cleaned.rfind("}")
     if start != -1 and end > start:
         try:
-            return json.loads(cleaned[start : end + 1])
+            parsed = json.loads(cleaned[start:end+1])
+            if isinstance(parsed, dict):
+                return parsed
         except json.JSONDecodeError:
             pass
     raise ValueError("Réponse du modèle non parsable en JSON.")
 
-
-# Tokens canoniques de l'enum programme_recommande (doivent coller au Literal).
-_PROGRAMMES = {
-    "Lalla_Home", "CraftPreneur", "BoostJob", "Robotika", "Digipreneur",
-    "INDH", "INDH_Khemisset", "Fundpreneur_INDH", "Fikra", "Tamwil", "Wajed", "CFYE",
-}
-
-# Alias (forme normalisée minuscule, espaces) -> token canonique.
-# Le modèle écrit souvent les noms avec espaces ("Lalla Home") : on les ramène
-# au token attendu par le schéma Pydantic pour éviter un 422.
-_PROGRAMME_ALIASES = {
-    "lalla home": "Lalla_Home",
-    "craftpreneur": "CraftPreneur",
-    "craft preneur": "CraftPreneur",
-    "boostjob": "BoostJob",
-    "boost job": "BoostJob",
-    "robotika": "Robotika",
-    "digipreneur": "Digipreneur",
-    "indh": "INDH",
-    "indh khemisset": "INDH_Khemisset",
-    "indh_khemisset": "INDH_Khemisset",
-    "indh mohammedia": "INDH",
-    "fundpreneur indh": "Fundpreneur_INDH",
-    "fundpreneur": "Fundpreneur_INDH",
-    "fikra": "Fikra",
-    "tamwil": "Tamwil",
-    "wajed": "Wajed",
-    "cfye": "CFYE",
-}
-
+# Normalisation
+_PROGRAMMES = {"Lalla_Home", "CraftPreneur", "BoostJob", "Robotika", "Digipreneur", "INDH", "INDH_Khemisset", "Fundpreneur_INDH", "Fikra", "Tamwil", "Wajed", "CFYE", "Twiza_Market", "Banque_projets"}
+_PROGRAMME_ALIASES = {"lalla home": "Lalla_Home", "craftpreneur": "CraftPreneur", "twiza market": "Twiza_Market", "twiza": "Twiza_Market", "marketplace solidaire": "Twiza_Market", "cooperative": "Twiza_Market", "coopérative": "Twiza_Market", "ecosysteme solidaire": "Twiza_Market", "banque projets": "Banque_projets", "banque de projets": "Banque_projets", "projet cle en main": "Banque_projets"}
 
 def _normalize_programme(value: object) -> Optional[str]:
-    """Ramène une valeur de programme au token canonique de l'enum, sinon None.
-
-    Tolère les variations de casse, d'espaces, de tirets/underscores et les
-    noms en toutes lettres renvoyés par le LLM (ex. "Lalla Home" -> "Lalla_Home").
-    """
     if not isinstance(value, str):
         return None
     raw = value.strip()
@@ -351,64 +181,49 @@ def _normalize_programme(value: object) -> Optional[str]:
     key = re.sub(r"\s+", " ", raw.lower().replace("-", " ").replace("_", " ")).strip()
     return _PROGRAMME_ALIASES.get(key)
 
+_SECTEURS = {"agriculture", "textile", "tech", "artisanat", "commerce", "autre"}
+_SECTEUR_ALIASES = {"robotique": "tech", "artisanat": "artisanat", "artisan": "artisanat", "cooperative": "artisanat", "coopérative": "artisanat"}
+_BESOINS = {"financement", "formation", "accompagnement", "marché"}
+_BESOIN_ALIASES = {"vitrine en ligne": "marché", "marketplace": "marché", "vente": "marché"}
 
-def _programme_from_message(message: Optional[str]) -> Optional[str]:
-    """Extrait le programme d'un message « Programme souhaité : X » et le normalise.
-
-    Le frontend insère cette ligne dans le message du lead ; on en déduit le token.
-    """
-    if not message:
+def _normalize_secteur(value: object) -> Optional[str]:
+    if not isinstance(value, str):
         return None
-    match = re.search(r"Programme souhait[ée]\s*:\s*(.+)", message)
-    if not match:
+    low = value.lower().strip()
+    if low in _SECTEURS:
+        return low
+    return _SECTEUR_ALIASES.get(low)
+
+def _normalize_besoin(value: object) -> Optional[str]:
+    if not isinstance(value, str):
         return None
-    return _normalize_programme(match.group(1).splitlines()[0].strip())
+    low = value.lower().strip()
+    if low in _BESOINS:
+        return low
+    return _BESOIN_ALIASES.get(low)
 
-
-# --- Endpoints ---------------------------------------------------------------
-
-
+# --- Endpoints ---
 @app.get("/health")
 def health() -> dict:
-    """Vérifie que l'API est opérationnelle."""
     return {"status": "ok"}
-
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest) -> ChatResponse:
-    """Répond à une question (multilingue) et renvoie les sources utilisées."""
     text = request.get_text()
     if not text:
-        raise HTTPException(status_code=422, detail="Le champ 'message' (ou 'question') est requis.")
-
+        raise HTTPException(422, "message requis")
     session_id = request.session_id or str(uuid.uuid4())
     language = request.language or detect_language(text)
-
+    tagged_text = f"[LANGUE: {language}] {text}"
+    history = _get_history(session_id)
     try:
-        result = answer(text, language=language)
-    except FileNotFoundError as exc:
-        # Vector store absente : il faut lancer l'ingestion.
-        logger.error("Vector store manquante : %s", exc)
-        raise HTTPException(status_code=503, detail=str(exc))
-    except EnvironmentError as exc:
-        # Clé API manquante.
-        logger.error("Configuration manquante : %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc))
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
-    except Exception:  # pragma: no cover - filet de sécurité
-        logger.exception("Erreur inattendue lors du traitement de la requête")
-        raise HTTPException(status_code=500, detail="Erreur interne du serveur.")
-
+        result = answer(tagged_text, language=language, history=history)
+    except Exception as e:
+        raise HTTPException(500, str(e))
     detailed = result.get("sources", [])
-
-    # Liste de noms de fichiers uniques (le frontend fait sources.join(", ")).
-    filenames: List[str] = []
-    for item in detailed:
-        name = item.get("source")
-        if name and name not in filenames:
-            filenames.append(name)
-
+    _append_history(session_id, "user", text)
+    _append_history(session_id, "bot", result["answer"])
+    filenames = list({item.get("source") for item in detailed if item.get("source")})
     return ChatResponse(
         answer=result["answer"],
         reply=result["answer"],
@@ -418,171 +233,243 @@ def chat(request: ChatRequest) -> ChatResponse:
         language=language,
     )
 
-
 @app.post("/lead", response_model=LeadResponse, status_code=201)
 def create_lead(lead: Lead) -> LeadResponse:
-    """Enregistre un prospect (capture de lead) et le pousse vers Odoo CRM.
-
-    La synchronisation Odoo est *best-effort* : si Odoo est indisponible, on logue
-    l'erreur et on renvoie tout de même le lead (aucun blocage côté utilisateur).
-    """
     lead_id = str(uuid.uuid4())
-    logger.info("[lead] %s id=%s", lead.model_dump(), lead_id)
-
-    # Programme : champ direct si fourni, sinon extrait du message du formulaire.
-    programme = _normalize_programme(lead.programme) or _programme_from_message(lead.message)
-
-    # Push Odoo (dégradation gracieuse : import paresseux + capture large).
-    odoo_lead_id: Optional[int] = None
+    logger.info("Lead reçu: %s", lead.model_dump())
+    programme = _normalize_programme(lead.programme)
+    odoo_lead_id = None
     odoo_status = "odoo_unavailable"
     try:
         from backend.odoo.crm import sync_lead
-
         result = sync_lead(lead.model_dump(), programme=programme)
         odoo_lead_id = result.get("lead_id")
         odoo_status = "synced"
-        logger.info(
-            "[lead->odoo] crm.lead id=%s pôle=%s programme=%s",
-            odoo_lead_id, result.get("pole"), programme,
-        )
-    except Exception as exc:  # OdooError ou tout imprévu : ne jamais bloquer le lead.
-        logger.warning("[lead->odoo] Odoo indisponible, lead conservé localement : %s", exc)
-
-    # Notifications (WhatsApp + Email) — best-effort, jamais bloquant.
-    # La langue est déduite du formulaire, sinon du message saisi.
-    notifications: Optional[dict] = None
+    except Exception as e:
+        logger.warning("Odoo sync failed: %s", e)
+    notifications = None
     try:
         from backend.notifications import get_service
-
-        language = lead.language or detect_language(lead.message or lead.name or "")
+        lang = lead.language or detect_language(lead.message or lead.name or "")
         notifications = get_service().notify_lead_created(
-            {
-                "name": lead.name,
-                "telephone": lead.telephone,
-                "email": lead.email,
-                "language": language,
-            },
+            {"name": lead.name, "telephone": lead.telephone, "email": lead.email, "language": lang, "lead_id": lead_id},
             programme=programme,
             opted_in_whatsapp=lead.opted_in_whatsapp,
         )
-    except Exception as exc:  # filet ultime : aucune notif ne doit casser /lead.
-        logger.warning("[lead->notif] notifications non envoyées : %s", exc)
-
-    return LeadResponse(
-        id=lead_id,
-        status="received",
-        odoo_lead_id=odoo_lead_id,
-        odoo_status=odoo_status,
-        notifications=notifications,
-    )
-
+    except Exception as e:
+        logger.warning("Notifications failed: %s", e)
+    return LeadResponse(id=lead_id, odoo_lead_id=odoo_lead_id, odoo_status=odoo_status, notifications=notifications)
 
 class StageChangedRequest(BaseModel):
-    """Notification d'un changement d'étape CRM (hook appelable par Odoo/automation)."""
+    name: str
+    telephone: Optional[str] = None
+    email: Optional[str] = None
+    language: Optional[str] = None
+    programme: Optional[str] = None
+    old_stage: str
+    new_stage: str
+    opted_in_whatsapp: bool = False
+    odoo_lead_id: Optional[int] = None
 
-    name: str = Field(..., description="Nom du porteur.")
-    telephone: Optional[str] = Field(None, description="Téléphone (pour WhatsApp).")
-    email: Optional[str] = Field(None, description="Email (pour la notification email).")
-    language: Optional[str] = Field(None, description="Langue (fr/ar/darija) ; sinon 'fr'.")
-    programme: Optional[str] = Field(None, description="Token de programme (ex. Lalla_Home).")
-    old_stage: str = Field(..., description="Étape précédente (ex. « Qualifié par ESTIA »).")
-    new_stage: str = Field(..., description="Nouvelle étape (ex. « Inscrit au programme »).")
-    opted_in_whatsapp: bool = Field(False, description="Consentement WhatsApp du porteur.")
-    odoo_lead_id: Optional[int] = Field(None, description="Id du lead Odoo (traçabilité).")
+_QUALIFIED_STAGES = frozenset({"qualifie", "qualified", "qualifie par estia", "preselectionne", "preselectionnee"})
 
+def _norm_stage(stage: str) -> str:
+    decomposed = unicodedata.normalize("NFD", (stage or "").lower())
+    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn").strip()
 
 @app.post("/crm/stage-changed")
 def crm_stage_changed(request: StageChangedRequest) -> dict:
-    """Déclenche une notification transactionnelle lors d'un changement d'étape CRM.
-
-    Hook best-effort : appelable depuis une automation Odoo (action serveur /
-    webhook) ou manuellement. Ne lève jamais — renvoie le détail des envois.
-    """
     try:
         from backend.notifications import get_service
-
-        language = request.language or "fr"
-        notifications = get_service().notify_stage_changed(
-            {
-                "name": request.name,
-                "telephone": request.telephone,
-                "email": request.email,
-                "language": language,
-            },
-            old_stage=request.old_stage,
-            new_stage=request.new_stage,
-            programme=request.programme,
-            opted_in_whatsapp=request.opted_in_whatsapp,
-        )
-        return {"status": "processed", "odoo_lead_id": request.odoo_lead_id, "notifications": notifications}
-    except Exception as exc:  # filet ultime : best-effort.
-        logger.warning("[crm/stage-changed] notifications non envoyées : %s", exc)
-        return {"status": "error", "detail": str(exc), "notifications": None}
-
+        lang = request.language or "fr"
+        lead_data = {"name": request.name, "telephone": request.telephone, "email": request.email, "language": lang}
+        svc = get_service()
+        stage_norm = _norm_stage(request.new_stage)
+        if stage_norm in _QUALIFIED_STAGES:
+            notifs = svc.notify_lead_qualified(
+                lead_data, request.programme, opted_in_whatsapp=request.opted_in_whatsapp
+            )
+            trigger = "lead_qualified"
+        else:
+            notifs = svc.notify_stage_changed(
+                lead_data, request.old_stage, request.new_stage,
+                programme=request.programme, opted_in_whatsapp=request.opted_in_whatsapp,
+            )
+            trigger = "stage_changed"
+        return {"status": "processed", "trigger": trigger, "notifications": notifs}
+    except Exception as e:
+        logger.warning("Stage-changed error: %s", e)
+        return {"status": "error", "detail": str(e)}
 
 @app.post("/profile", response_model=ProfileResponse)
 def profile(request: ProfileRequest) -> ProfileResponse:
-    """Analyse la conversation et extrait le profil entrepreneur (via Groq).
-
-    Les 5 derniers messages sont envoyés au LLM, qui renvoie un JSON strict.
-    En cas de JSON invalide -> 422 ; si infos insuffisantes -> confiance < 0.5
-    et programme_recommande = null.
-    """
     if not request.messages:
-        raise HTTPException(status_code=422, detail="Le champ 'messages' est requis et non vide.")
-
-    # On n'analyse que les 5 derniers messages de l'historique.
-    convo = "\n".join(f"{m.role}: {m.content}" for m in request.messages[-5:])
-
+        raise HTTPException(422, "messages requis")
+    # 1. Règles déterministes pour le programme
+    user_messages = [m.content for m in request.messages if m.role.lower() in ("user", "human")]
+    user_convo = "\n".join(user_messages)
+    rule_programme = infer_programme(user_convo)
+    logger.info(f"[profile] Règle métier -> programme = {rule_programme}")
+    # 2. Appel LLM pour les autres champs
+    convo = "\n".join(f"{m.role}: {m.content}" for m in request.messages[-12:])
     try:
-        # JSON mode Groq pour fiabiliser la sortie ; le parseur reste un filet.
         llm = get_llm().bind(response_format={"type": "json_object"})
-        response = llm.invoke(
-            [
-                SystemMessage(content=PROFILE_SYSTEM_PROMPT),
-                HumanMessage(content=f"Conversation :\n{convo}"),
-            ]
-        )
-    except EnvironmentError as exc:
-        # Clé GROQ_API_KEY absente.
-        logger.error("Configuration manquante : %s", exc)
-        raise HTTPException(status_code=500, detail=str(exc))
-    except Exception:  # pragma: no cover - filet de sécurité (appel LLM)
-        logger.exception("Erreur lors de l'appel au modèle pour /profile")
-        raise HTTPException(status_code=500, detail="Erreur lors de l'analyse du profil.")
-
-    raw = response.content if isinstance(response.content, str) else str(response.content)
-
-    try:
+        response = llm.invoke([SystemMessage(content=PROFILE_SYSTEM_PROMPT), HumanMessage(content=f"Conversation :\n{convo}")])
+        raw = response.content if isinstance(response.content, str) else str(response.content)
         data = _parse_json_object(raw)
-    except ValueError as exc:
-        logger.error("JSON invalide depuis le modèle : %s | brut=%r", exc, raw[:500])
-        raise HTTPException(status_code=422, detail="Le modèle n'a pas renvoyé de JSON valide.")
-
-    # Normalisation de la confiance dans [0, 1].
-    try:
-        confiance = max(0.0, min(1.0, float(data.get("confiance", 0.0))))
-    except (TypeError, ValueError):
-        confiance = 0.0
-
-    # Normalisation du token de programme (ex. "Lalla Home" -> "Lalla_Home").
-    programme = _normalize_programme(data.get("programme_recommande"))
-    # Contrat : sous 0.5 de confiance, pas de programme recommandé.
-    if confiance < 0.5:
+    except Exception as e:
+        logger.exception("LLM profile error")
+        raise HTTPException(500, f"Erreur analyse: {e}")
+    # 3. Construire la réponse
+    besoin_val = _normalize_besoin(data.get("besoin"))
+    email_val = data.get("email")
+    if email_val and isinstance(email_val, str):
+        email_val = email_val.strip() or None
+    if rule_programme:
+        programme = rule_programme
+        confiance = 0.9
+        raison = recommendation_reason(rule_programme)
+        # Ajouter éventuellement la raison du LLM
+        llm_raison = data.get("raison", "")
+        if llm_raison and llm_raison not in raison:
+            raison = f"{raison} {llm_raison}"
+    else:
         programme = None
+        confiance = 0.3
+        raison = data.get("raison", "")
+    return ProfileResponse(
+        session_id=request.session_id,
+        profil=data.get("profil"),
+        secteur=_normalize_secteur(data.get("secteur")),
+        besoin=besoin_val,
+        ville=data.get("ville"),
+        email=email_val,
+        programme_recommande=programme,
+        raison=raison[:200],
+        confiance=confiance,
+    )
+
+
+# =============================================================================
+# Webhook WhatsApp entrant — réponse automatique via le pipeline RAG
+# =============================================================================
+# Permet à ESTIA de répondre AUTOMATIQUEMENT aux messages WhatsApp reçus, sans
+# intervention humaine. L'utilisateur ayant écrit le premier, on est dans la
+# fenêtre 24h de Meta : on peut donc renvoyer du texte libre (pas de template).
+#
+# Configuration Meta (Developers > WhatsApp > Configuration > Webhook) :
+#   Callback URL : https://<votre-domaine>/webhook/whatsapp
+#   Verify token : valeur de WHATSAPP_VERIFY_TOKEN
+
+# Petits messages de repli (par langue) si le pipeline RAG est indisponible.
+_WEBHOOK_FALLBACK = {
+    "fr": "Bonjour 👋 Je suis ESTIA, l'assistante de Station A. Je reviens vers vous très vite !",
+    "ar": "مرحبا 👋 أنا ESTIA، مساعدة Station A. سأعود إليك قريبا!",
+    "darija": "السلام 👋 أنا ESTIA ديال Station A. غادي نرجع ليك دغيا!",
+}
+
+
+@app.get("/webhook/whatsapp")
+def whatsapp_webhook_verify(request: Request):
+    """Vérification du webhook par Meta (handshake GET).
+
+    Meta envoie ``hub.mode=subscribe``, ``hub.verify_token`` et ``hub.challenge``.
+    On renvoie le challenge en clair (HTTP 200) si le token correspond à
+    ``WHATSAPP_VERIFY_TOKEN``, sinon HTTP 403.
+    """
+    import os
+
+    params = request.query_params
+    mode = params.get("hub.mode")
+    token = params.get("hub.verify_token")
+    challenge = params.get("hub.challenge", "")
+    expected = os.getenv("WHATSAPP_VERIFY_TOKEN") or ""
+
+    if mode == "subscribe" and expected and token == expected:
+        logger.info("[webhook/whatsapp] vérification réussie")
+        return PlainTextResponse(content=challenge, status_code=200)
+
+    logger.warning("[webhook/whatsapp] vérification refusée (token invalide)")
+    return PlainTextResponse(content="forbidden", status_code=403)
+
+
+def _extract_whatsapp_message(payload: dict) -> tuple[Optional[str], Optional[str]]:
+    """Extrait ``(sender, text)`` du payload entrant Meta.
+
+    Structure : ``entry[].changes[].value.messages[]`` avec ``from`` et
+    ``text.body`` (type ``text``). Renvoie ``(None, None)`` pour les events
+    sans message texte (statuts de livraison, accusés de lecture, etc.).
+    """
+    try:
+        for entry in payload.get("entry", []):
+            for change in entry.get("changes", []):
+                value = change.get("value", {})
+                for msg in value.get("messages", []):
+                    if msg.get("type") != "text":
+                        continue
+                    sender = msg.get("from")
+                    body = (msg.get("text") or {}).get("body")
+                    if sender and body:
+                        return sender, body
+    except (AttributeError, TypeError):
+        pass
+    return None, None
+
+
+@app.post("/webhook/whatsapp")
+async def whatsapp_webhook_incoming(request: Request) -> dict:
+    """Reçoit un message WhatsApp et répond automatiquement via le RAG.
+
+    Renvoie toujours ``{"status": "ok"}`` (HTTP 200) pour éviter que Meta ne
+    re-livre l'événement en boucle — toute erreur interne est capturée.
+    """
+    import os
+
+    # Vérification optionnelle du token (si fourni en query, ex. ?token=...).
+    expected = os.getenv("WHATSAPP_VERIFY_TOKEN") or ""
+    provided = request.query_params.get("token")
+    if expected and provided is not None and provided != expected:
+        logger.warning("[webhook/whatsapp] POST rejeté (token invalide)")
+        return {"status": "forbidden"}
 
     try:
-        return ProfileResponse(
-            session_id=request.session_id,
-            profil=data.get("profil"),
-            secteur=data.get("secteur"),
-            besoin=data.get("besoin"),
-            ville=data.get("ville"),
-            programme_recommande=programme,
-            raison=data.get("raison", ""),
-            confiance=confiance,
+        payload = await request.json()
+    except Exception:
+        return {"status": "ok"}
+
+    sender, incoming = _extract_whatsapp_message(payload)
+    if not sender or not incoming:
+        # Event sans message texte (statut, accusé…) — rien à faire.
+        return {"status": "ok"}
+
+    language = detect_language(incoming)
+    logger.info("[webhook/whatsapp] message de %s (langue=%s)", sender, language)
+
+    # 1. Génère la réponse via le pipeline RAG (repli gracieux si indisponible).
+    try:
+        result = answer(f"[LANGUE: {language}] {incoming}", language=language, history=[])
+        reply_text = result.get("answer") or _WEBHOOK_FALLBACK.get(language, _WEBHOOK_FALLBACK["fr"])
+    except Exception as exc:
+        logger.warning("[webhook/whatsapp] RAG indisponible : %s", exc)
+        reply_text = _WEBHOOK_FALLBACK.get(language, _WEBHOOK_FALLBACK["fr"])
+
+    # 2. Renvoie la réponse en texte libre (fenêtre 24h : opted_in + in_24h_window).
+    try:
+        from backend.notifications import get_service
+        from backend.notifications.base import NotificationMessage
+
+        svc = get_service()
+        msg = NotificationMessage(
+            to=sender,
+            language=language,
+            text=reply_text,
+            in_24h_window=True,   # l'utilisateur a initié la conversation
+            opted_in=True,        # consentement implicite (il nous a écrit)
+            metadata={"trigger": "webhook_reply"},
         )
-    except ValidationError as exc:
-        # Valeurs hors énumération renvoyées par le modèle.
-        logger.error("Profil non conforme : %s | data=%r", exc, data)
-        raise HTTPException(status_code=422, detail="Profil extrait non conforme au schéma.")
+        res = svc._safe_send(svc.whatsapp, msg)
+        logger.info("[webhook/whatsapp] réponse %s -> %s", sender, res.status.value)
+    except Exception as exc:
+        logger.warning("[webhook/whatsapp] envoi de la réponse échoué : %s", exc)
+
+    return {"status": "ok"}

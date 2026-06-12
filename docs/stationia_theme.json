@@ -1,0 +1,14 @@
+{
+  "name": "Station A",
+  "dataColors": ["#1B4F72","#F39C12","#1D9E75","#7F77DD","#D4537E","#378ADD","#E67E22","#16A085"],
+  "background": "#FFFFFF",
+  "foreground": "#1B4F72",
+  "tableAccent": "#F39C12",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "fontFamily": [{"value": "Segoe UI"}]
+      }
+    }
+  }
+}

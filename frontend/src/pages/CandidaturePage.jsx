@@ -14,19 +14,19 @@ const SECTEURS = [
   ["commerce", "Commerce"],
   ["autre", "Autre"],
 ];
-// Programmes alignés sur l'enum programme_recommande de l'API /profile (tokens).
+// Programmes Station A (tokens alignés sur le CRM Odoo).
 const PROGRAMMES = [
-  "Fikra",
-  "CFYE",
-  "Tamwil",
-  "Wajed",
-  "INDH",
-  "Fundpreneur_INDH",
   "Lalla_Home",
-  "CraftPreneur",
-  "BoostJob",
+  "Dare",
+  "Lalla_Home_2",
   "Robotika",
-  "Digipreneur",
+  "Green_Impulse",
+  "CliMark",
+  "Smart_Energie",
+  "CFYE",
+  "INDH_Khemisset",
+  "Agri_Innov",
+  "Eco_Artisan",
 ];
 
 // Libellé lisible d'un programme : underscores -> espaces (Lalla_Home -> "Lalla Home").
@@ -44,9 +44,10 @@ function CandidaturePage() {
   const [form, setForm] = useState({
     name: "",
     telephone: "",
+    email: profile?.email || "",
     ville: profile?.ville || "",
     secteur: profile?.secteur || "autre",
-    programme: profile?.programme_recommande || "Fikra",
+    programme: profile?.programme_recommande || "Lalla_Home",
     message: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -69,9 +70,11 @@ function CandidaturePage() {
       await submitLead({
         name: form.name.trim(),
         telephone: form.telephone.trim(),
+        email: form.email.trim() || null,
         ville: form.ville.trim() || null,
         secteur: form.secteur,
-        // Le programme souhaité n'est pas un champ Lead : on l'ajoute au message.
+        programme: form.programme,
+        // On conserve aussi le programme en clair dans le message (lisible dans Odoo).
         message: `Programme souhaité : ${programmeLabel(form.programme)}\n${form.message.trim()}`.trim(),
         source: "chatbot-candidature",
       });
@@ -153,6 +156,22 @@ function CandidaturePage() {
               placeholder="06 XX XX XX XX"
               className={fieldClass}
               autoComplete="tel"
+            />
+          </div>
+
+          {/* Email */}
+          <div>
+            <label className={labelClass} htmlFor="email">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              value={form.email}
+              onChange={update("email")}
+              placeholder="vous@exemple.com"
+              className={fieldClass}
+              autoComplete="email"
             />
           </div>
 

@@ -1,0 +1,494 @@
+================================================================
+  STATIONIA — Toutes les mesures DAX
+  Généré le 2026-06-10 par setup_powerbi_auto.py
+  ================================================================
+  Source : docs/POWERBI_DAX_SETUP.md
+  7 colonnes/tables Calendrier + 51 mesures
+================================================================
+
+################################################################
+# PARTIE A — TABLE CALENDRIER
+# Modélisation → Nouvelle table (pour la table)
+# Outils de table → Nouvelle colonne (pour les colonnes)
+################################################################
+
+── A01 · TABLE (1.1 Créer la table) ────────────────────
+
+Calendrier = CALENDAR(DATE(2024,1,1), DATE(2026,12,31))
+
+── A02 · COLONNE 1 (1.2 Ajouter les colonnes calculées) ────────────────────
+
+Année = YEAR(Calendrier[Date])
+
+── A03 · COLONNE 2 (1.2 Ajouter les colonnes calculées) ────────────────────
+
+Mois = MONTH(Calendrier[Date])
+
+── A04 · COLONNE 3 (1.2 Ajouter les colonnes calculées) ────────────────────
+
+NomMois = FORMAT(Calendrier[Date], "MMMM", "fr-FR")
+
+── A05 · COLONNE 4 (1.2 Ajouter les colonnes calculées) ────────────────────
+
+Semaine = WEEKNUM(Calendrier[Date], 2)
+
+── A06 · COLONNE 5 (1.2 Ajouter les colonnes calculées) ────────────────────
+
+YYYY-MM = FORMAT(Calendrier[Date], "YYYY-MM")
+
+── A07 · COLONNE 6 (1.2 Ajouter les colonnes calculées) ────────────────────
+
+Trimestre = "T" & QUARTER(Calendrier[Date])
+
+
+################################################################
+# PARTIE B — MESURES DAX
+# Outils de table → Nouvelle mesure
+# Créer dans l'ordre pour respecter les dépendances
+################################################################
+
+────────────────────────────────────────────────────────────
+  3 · Mesures DAX · 3.1 KPIs de base
+────────────────────────────────────────────────────────────
+
+── B01 · Total Leads
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Total Leads = COUNTROWS(v_leads_summary)
+
+── B02 · Leads Gagnés
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Gagnés =
+COUNTROWS(
+    FILTER(v_leads_summary, v_leads_summary[won] = TRUE())
+)
+
+── B03 · Leads Perdus
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Perdus =
+COUNTROWS(
+    FILTER(v_leads_summary, v_leads_summary[lost] = TRUE())
+)
+
+── B04 · Leads En Cours
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads En Cours =
+COUNTROWS(
+    FILTER(
+        v_leads_summary,
+        NOT(v_leads_summary[won]) && NOT(v_leads_summary[lost])
+    )
+)
+
+── B05 · Taux de Conversion
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Taux de Conversion =
+DIVIDE([Leads Gagnés], [Total Leads], 0)
+
+── B06 · Taux de Conversion %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Taux de Conversion % =
+FORMAT([Taux de Conversion], "0.0%")
+
+── B07 · Objectif Conversion
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Objectif Conversion = 0.30
+
+── B08 · Écart vs Objectif
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Écart vs Objectif =
+[Taux de Conversion] - [Objectif Conversion]
+
+── B09 · Statut Objectif
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Statut Objectif =
+SWITCH(
+    TRUE(),
+    [Taux de Conversion] >= [Objectif Conversion],       "Atteint",
+    [Taux de Conversion] >= [Objectif Conversion] * 0.7, "En bonne voie",
+    "En retard"
+)
+
+────────────────────────────────────────────────────────────
+  3 · Mesures DAX · 3.2 Mesures temporelles
+────────────────────────────────────────────────────────────
+
+── B10 · Leads Ce Mois
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Ce Mois =
+CALCULATE([Total Leads], DATESMTD(Calendrier[Date]))
+
+── B11 · Leads Mois Précédent
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Mois Précédent =
+CALCULATE([Total Leads], PREVIOUSMONTH(Calendrier[Date]))
+
+── B12 · Δ Leads MoM
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Δ Leads MoM =
+[Leads Ce Mois] - [Leads Mois Précédent]
+
+── B13 · Évolution MoM %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Évolution MoM % =
+DIVIDE(
+    [Leads Ce Mois] - [Leads Mois Précédent],
+    [Leads Mois Précédent],
+    BLANK()
+)
+
+── B14 · Leads Cette Semaine
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Cette Semaine =
+CALCULATE(
+    [Total Leads],
+    FILTER(
+        ALL(Calendrier),
+        Calendrier[Semaine] = WEEKNUM(TODAY(), 2)
+            && Calendrier[Année] = YEAR(TODAY())
+    )
+)
+
+── B15 · Leads Semaine Précédente
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Semaine Précédente =
+CALCULATE(
+    [Total Leads],
+    FILTER(
+        ALL(Calendrier),
+        Calendrier[Semaine] = WEEKNUM(TODAY(), 2) - 1
+            && Calendrier[Année] = YEAR(TODAY())
+    )
+)
+
+── B16 · Évolution WoW %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Évolution WoW % =
+DIVIDE(
+    [Leads Cette Semaine] - [Leads Semaine Précédente],
+    [Leads Semaine Précédente],
+    BLANK()
+)
+
+── B17 · Leads Cumul Année
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Cumul Année =
+CALCULATE([Total Leads], DATESYTD(Calendrier[Date]))
+
+── B18 · Leads Même Période An Dernier
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads Même Période An Dernier =
+CALCULATE([Total Leads], SAMEPERIODLASTYEAR(Calendrier[Date]))
+
+── B19 · Évolution YoY %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Évolution YoY % =
+DIVIDE(
+    [Leads Ce Mois] - [Leads Même Période An Dernier],
+    [Leads Même Période An Dernier],
+    BLANK()
+)
+
+────────────────────────────────────────────────────────────
+  3 · Mesures DAX · 3.3 Mesures par segment
+────────────────────────────────────────────────────────────
+
+── B20 · Top Programme
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Top Programme =
+CALCULATE(
+    FIRSTNONBLANK(v_leads_summary[programme], 1),
+    TOPN(1, VALUES(v_leads_summary[programme]), [Total Leads], DESC)
+)
+
+── B21 · Top Programme Leads
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Top Programme Leads =
+CALCULATE(
+    [Total Leads],
+    TOPN(1, VALUES(v_leads_summary[programme]), [Total Leads], DESC)
+)
+
+── B22 · Leads B2C
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads B2C =
+CALCULATE([Total Leads], v_leads_summary[pole] = "B2C")
+
+── B23 · Leads B2B
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads B2B =
+CALCULATE([Total Leads], v_leads_summary[pole] = "B2B")
+
+── B24 · Leads B2G
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Leads B2G =
+CALCULATE([Total Leads], v_leads_summary[pole] = "B2G")
+
+── B25 · Part B2C %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Part B2C % =
+DIVIDE([Leads B2C], [Total Leads], 0)
+
+── B26 · Part B2B %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Part B2B % =
+DIVIDE([Leads B2B], [Total Leads], 0)
+
+── B27 · Part B2G %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Part B2G % =
+DIVIDE([Leads B2G], [Total Leads], 0)
+
+── B28 · Taux Conversion B2C
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Taux Conversion B2C =
+CALCULATE([Taux de Conversion], v_leads_summary[pole] = "B2C")
+
+── B29 · Taux Conversion B2B
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Taux Conversion B2B =
+CALCULATE([Taux de Conversion], v_leads_summary[pole] = "B2B")
+
+── B30 · Taux Conversion B2G
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Taux Conversion B2G =
+CALCULATE([Taux de Conversion], v_leads_summary[pole] = "B2G")
+
+────────────────────────────────────────────────────────────
+  3 · Mesures DAX · 3.4 Mesures chatbot
+────────────────────────────────────────────────────────────
+
+── B31 · Total Sessions
+     Table : v_chatbot_sessions
+     Chemin: sélectionner v_chatbot_sessions → Outils de table → Nouvelle mesure
+
+Total Sessions =
+COUNTROWS(v_chatbot_sessions)
+
+── B32 · Sessions Français
+     Table : v_chatbot_sessions
+     Chemin: sélectionner v_chatbot_sessions → Outils de table → Nouvelle mesure
+
+Sessions Français =
+CALCULATE([Total Sessions], v_chatbot_sessions[language] = "fr")
+
+── B33 · Sessions Arabe
+     Table : v_chatbot_sessions
+     Chemin: sélectionner v_chatbot_sessions → Outils de table → Nouvelle mesure
+
+Sessions Arabe =
+CALCULATE([Total Sessions], v_chatbot_sessions[language] = "ar")
+
+── B34 · Sessions Darija
+     Table : v_chatbot_sessions
+     Chemin: sélectionner v_chatbot_sessions → Outils de table → Nouvelle mesure
+
+Sessions Darija =
+CALCULATE([Total Sessions], v_chatbot_sessions[language] = "darija")
+
+── B35 · Part Français %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Part Français % =
+DIVIDE([Sessions Français], [Total Sessions], 0)
+
+── B36 · Part Arabe %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Part Arabe % =
+DIVIDE([Sessions Arabe], [Total Sessions], 0)
+
+── B37 · Part Darija %
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Part Darija % =
+DIVIDE([Sessions Darija], [Total Sessions], 0)
+
+── B38 · Avg Messages Session
+     Table : v_chatbot_sessions
+     Chemin: sélectionner v_chatbot_sessions → Outils de table → Nouvelle mesure
+
+Avg Messages Session =
+AVERAGE(v_chatbot_sessions[message_count])
+
+── B39 · Langue Majoritaire
+     Table : v_chatbot_sessions
+     Chemin: sélectionner v_chatbot_sessions → Outils de table → Nouvelle mesure
+
+Langue Majoritaire =
+CALCULATE(
+    FIRSTNONBLANK(v_chatbot_sessions[language], 1),
+    TOPN(1, VALUES(v_chatbot_sessions[language]), [Total Sessions], DESC)
+)
+
+────────────────────────────────────────────────────────────
+  3 · Mesures DAX · 3.5 Mesures campagnes
+────────────────────────────────────────────────────────────
+
+── B40 · Total Envois
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Total Envois =
+SUM(v_campaign_results[total_sent])
+
+── B41 · Total Ouverts
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Total Ouverts =
+SUM(v_campaign_results[opened])
+
+── B42 · Total Clics
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Total Clics =
+SUM(v_campaign_results[clicked])
+
+── B43 · Total Convertis Campagne
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Total Convertis Campagne =
+SUM(v_campaign_results[converted])
+
+── B44 · Taux Ouverture Moyen
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Taux Ouverture Moyen =
+AVERAGE(v_campaign_results[open_rate])
+
+── B45 · Taux Clic Moyen
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Taux Clic Moyen =
+AVERAGE(v_campaign_results[click_rate])
+
+── B46 · Taux Conversion Campagne
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Taux Conversion Campagne =
+AVERAGE(v_campaign_results[conversion_rate])
+
+── B47 · Campagnes Totales
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Campagnes Totales =
+DISTINCTCOUNT(v_campaign_results[campaign_name])
+
+── B48 · Meilleure Campagne
+     Table : v_campaign_results
+     Chemin: sélectionner v_campaign_results → Outils de table → Nouvelle mesure
+
+Meilleure Campagne =
+CALCULATE(
+    FIRSTNONBLANK(v_campaign_results[campaign_name], 1),
+    TOPN(1, VALUES(v_campaign_results[campaign_name]), [Total Convertis Campagne], DESC)
+)
+
+────────────────────────────────────────────────────────────
+  3 · Mesures DAX · 3.6 Formatage et affichage
+────────────────────────────────────────────────────────────
+
+── B49 · Valeur KPI Leads
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Valeur KPI Leads =
+IF(
+    [Total Leads] >= 1000,
+    FORMAT([Total Leads] / 1000, "0.0") & "k",
+    FORMAT([Total Leads], "#,0")
+)
+
+── B50 · Tendance MoM Label
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Tendance MoM Label =
+VAR pct = [Évolution MoM %]
+RETURN
+    IF(
+        ISBLANK(pct), "—",
+        IF(pct > 0, "▲ " & FORMAT(pct, "0%"), "▼ " & FORMAT(ABS(pct), "0%"))
+    )
+
+── B51 · Statut Conversion Couleur
+     Table : v_leads_summary
+     Chemin: sélectionner v_leads_summary → Outils de table → Nouvelle mesure
+
+Statut Conversion Couleur =
+SWITCH(
+    TRUE(),
+    [Taux de Conversion] >= 0.30, "#1D9E75",
+    [Taux de Conversion] >= 0.20, "#F39C12",
+    "#f87171"
+)
+

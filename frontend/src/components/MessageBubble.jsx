@@ -8,7 +8,11 @@ import AvatarESTIA from "./AvatarESTIA";
  */
 function MessageBubble({ message }) {
   const isUser = message.role === "user";
+  // RTL réservé à l'arabe en graphie arabe : message.rtl vaut true seulement si
+  // language === "ar" ou si le contenu contient des caractères arabes (voir useChat).
+  // La darija en arabizi (latin) et le français restent donc LTR + alignés à gauche.
   const dir = message.rtl ? "rtl" : "ltr";
+  const alignClass = dir === "rtl" ? "text-right" : "text-left";
 
   return (
     <div
@@ -38,7 +42,7 @@ function MessageBubble({ message }) {
                 }`
           }
         >
-          <p className="whitespace-pre-wrap break-words">{message.text}</p>
+          <p className={`whitespace-pre-wrap break-words ${alignClass}`}>{message.text}</p>
         </div>
 
         {/* Sources affichées sous la réponse du bot */}

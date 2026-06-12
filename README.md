@@ -68,7 +68,7 @@ python scripts/setup_odoo.py
 
 ```bash
 # Terminal 1 — Backend
-uvicorn api.main:app --host 127.0.0.1 --port 8000
+uvicorn api.main:app --host 127.0.0.1 --port 8002
 
 # Terminal 2 — Frontend
 cd frontend && npm run dev
@@ -172,3 +172,53 @@ difficultés rencontrées, bibliographie).
 
 **Sanaa Ammar** — sanaaammar214@gmail.com
 **Station A Corporation** — Rabat, Maroc — `communication@stationa.co` — `0630360322`
+
+📋 TODO COMPLET — Par ordre de priorité
+🔴 AUJOURD'HUI (critique)
+1. Tester les 11 programmes manuellement
+Lance chaque scénario dans le chat, note ✅ ou ❌
+2. Fix graphiques dashboard
+Bandes rouges/vertes sur DashboardPreview.jsx
+3. Fix darija RTL → LTR
+Texte darija s'affiche à l'envers
+4. Login sécurisé dashboard
+Empêche l'accès public à /dashboard
+
+🟠 CETTE SEMAINE
+5. Témoignages LandingPage
+Remplacer la section Dashboard Preview publique
+6. Tester email/téléphone dans les leads
+Soumettre un lead complet et vérifier dans Odoo
+7. Persistance étape CRM
+Le changement d'étape doit se sauvegarder dans Odoo
+8. Fix réponses AR "je n'ai pas cette info"
+Baisser le seuil de similarité RAG
+
+🟡 SEMAINE 2
+9. Notifications WhatsApp + Email
+Configurer les clés API dans .env
+10. Amélioration Power BI
+Thème Station A dans Power BI Desktop
+11. Historique conversations
+Sauvegarder les sessions en base
+
+🟢 SEMAINE 3-4
+12. Auth dashboard côté backend
+Vrai JWT FastAPI (pas juste frontend)
+13. Déploiement production
+Railway ou Render + domaine estia.stationa.ma
+14. Passer Groq → Claude Sonnet en prod
+Configurer ANTHROPIC_API_KEY
+
+🎯 Pour la soutenance — Ce qui DOIT marcher
+✅ Chat multilingue FR/AR/Darija
+✅ Détection profil après 5 messages
+✅ Recommandation du bon programme
+✅ Collecte nom → téléphone → email
+✅ Formulaire pré-rempli
+✅ Lead créé dans Odoo
+✅ Dashboard avec tableau Leads
+✅ Login sécurisé dashboard
+✅ Graphiques sans bandes rouges
+
+Par quoi tu commences ?

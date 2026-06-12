@@ -1,22 +1,26 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createSessionId, isRtl, sendMessage as apiSendMessage } from "../utils/api";
 
-// Message d'accueil affiché au démarrage de la conversation.
-// On garde le français par défaut (langue détectée ensuite via les réponses backend).
-const WELCOME_MESSAGE = {
-  id: "welcome",
-  role: "bot",
-  text:
-    "Bonjour ! Je suis ESTIA, l'assistante IA de Station A 👋 " +
-    "Posez-moi vos questions sur les programmes, formations et financements !",
-  sources: [],
-  rtl: false,
+const WELCOME_MESSAGES = {
+  fr: {
+    id: "welcome", role: "bot", rtl: false, sources: [],
+    text: "Bonjour ! Je suis ESTIA, l'assistante IA de Station A 🤝 Posez-moi vos questions sur les programmes, formations et financements !",
+  },
+  ar: {
+    id: "welcome", role: "bot", rtl: true, sources: [],
+    text: "مرحباً ! أنا ESTIA، المساعدة الذكية لـ Station A 🤝 اسألني عن البرامج والتدريبات والتمويل !",
+  },
+  dar: {
+    id: "welcome", role: "bot", rtl: false, sources: [],
+    text: "Ahlan ! Ana ESTIA, l'assistante IA dyal Station A 🤝 Soulni 3la les programmes, formations w financement !",
+  },
 };
 
 /**
  * Hook qui gère l'état d'une conversation avec le backend RAG :
  * messages, identifiant de session, chargement et envoi.
  *
+ * @param {"fr"|"ar"|"dar"|null} language  Langue sélectionnée par l'utilisateur.
  * @returns {{
  *   messages: Array,
  *   sessionId: string,
@@ -25,8 +29,16 @@ const WELCOME_MESSAGE = {
  *   addProfileCard: (profile: object) => void
  * }}
  */
-export function useChat() {
-  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
+export function useChat(language) {
+  // Démarre vide ; le message de bienvenue est injecté dès que la langue est choisie.
+  const [messages, setMessages] = useState([]);
+
+  useEffect(() => {
+    if (language) {
+      const welcome = WELCOME_MESSAGES[language] ?? WELCOME_MESSAGES.fr;
+      setMessages([welcome]);
+    }
+  }, [language]);
   const [loading, setLoading] = useState(false);
 
   // L'identifiant de session reste stable pendant toute la vie du composant.
@@ -58,15 +70,15 @@ export function useChat() {
       setLoading(true);
       try {
         // 2. Appel réseau.
-        const data = await apiSendMessage(text, sessionIdRef.current);
+        const data = await apiSendMessage(text, sessionIdRef.current, language || "fr");
         // On garde l'identifiant renvoyé par le serveur (cohérence de session).
         if (data.session_id) sessionIdRef.current = data.session_id;
 
-        // 3. RTL si la langue détectée est arabe/darija ou si le texte est arabe.
-        const rtl =
-          data.language === "ar" ||
-          data.language === "darija" ||
-          isRtl(data.reply);
+        // 3. RTL UNIQUEMENT pour l'arabe en graphie arabe, ou si la réponse
+        //    contient effectivement des caractères arabes (darija en graphie
+        //    arabe). La darija en arabizi (latin) reste LTR comme le français :
+        //    on ne se fie donc PAS au label "darija", seulement à "ar" + contenu.
+        const rtl = data.language === "ar" || isRtl(data.reply);
 
         append({
           id: `b-${Date.now()}`,
@@ -94,7 +106,7 @@ export function useChat() {
         setLoading(false);
       }
     },
-    [append, loading]
+    [append, loading, language]
   );
 
   /**

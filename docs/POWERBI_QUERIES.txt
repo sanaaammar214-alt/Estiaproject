@@ -1,0 +1,359 @@
+================================================================
+  STATIONIA — Power Query M Queries
+  Généré le 2026-06-10 par setup_powerbi_auto.py
+  ================================================================
+  Dossier source : C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample
+  Contient 7 requêtes (une par table)
+================================================================
+
+################################################################
+# REQUÊTE 1/7 — v_leads_summary
+################################################################
+
+// ============================================================
+// TABLE : v_leads_summary
+// Leads ESTIA — détail complet (80 colonnes source)
+// 80 lignes · 13 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_leads_summary
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_leads_summary.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"lead_id", Int64.Type},
+            {"partner_name", type text},
+            {"partner_email", type text},
+            {"partner_phone", type text},
+            {"programme", type text},
+            {"pole", type text},
+            {"source", type text},
+            {"stage", type text},
+            {"city", type text},
+            {"create_date", type date},
+            {"probability", Int64.Type},
+            {"won", type logical},
+            {"lost", type logical}
+        }
+    )
+
+in
+    #"Types modifiés"
+
+################################################################
+# REQUÊTE 2/7 — v_crm_pipeline
+################################################################
+
+// ============================================================
+// TABLE : v_crm_pipeline
+// Pipeline CRM — leads par étape
+// 5 lignes · 5 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_crm_pipeline
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_crm_pipeline.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"stage_name", type text},
+            {"lead_count", Int64.Type},
+            {"avg_probability", type number},
+            {"won_count", Int64.Type},
+            {"conversion_rate", type number}
+        }
+    )
+
+in
+    #"Types modifiés"
+
+################################################################
+# REQUÊTE 3/7 — v_leads_by_programme
+################################################################
+
+// ============================================================
+// TABLE : v_leads_by_programme
+// Agrégat par programme
+// 11 lignes · 5 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_leads_by_programme
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_leads_by_programme.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"programme", type text},
+            {"pole", type text},
+            {"lead_count", Int64.Type},
+            {"won_count", Int64.Type},
+            {"conversion_rate", type number}
+        }
+    )
+
+in
+    #"Types modifiés"
+
+################################################################
+# REQUÊTE 4/7 — v_leads_by_source
+################################################################
+
+// ============================================================
+// TABLE : v_leads_by_source
+// Agrégat par source UTM
+// 4 lignes · 4 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_leads_by_source
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_leads_by_source.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"source", type text},
+            {"lead_count", Int64.Type},
+            {"won_count", Int64.Type},
+            {"conversion_rate", type number}
+        }
+    )
+
+in
+    #"Types modifiés"
+
+################################################################
+# REQUÊTE 5/7 — v_leads_timeline
+################################################################
+
+// ============================================================
+// TABLE : v_leads_timeline
+// Évolution hebdomadaire — 26 dernières semaines
+// 26 lignes · 5 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_leads_timeline
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_leads_timeline.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"week_start", type date},
+            {"month_name", type text},
+            {"year", Int64.Type},
+            {"lead_count", Int64.Type},
+            {"won_count", Int64.Type}
+        }
+    )
+
+in
+    #"Types modifiés"
+
+################################################################
+# REQUÊTE 6/7 — v_chatbot_sessions
+################################################################
+
+// ============================================================
+// TABLE : v_chatbot_sessions
+// Sessions chatbot ESTIA
+// 50 lignes · 7 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_chatbot_sessions
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_chatbot_sessions.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"session_id", type text},
+            {"language", type text},
+            {"detected_programme", type text},
+            {"session_date", type date},
+            {"message_count", Int64.Type},
+            {"city", type text},
+            {"user_message", type text}
+        }
+    )
+
+in
+    #"Types modifiés"
+
+################################################################
+# REQUÊTE 7/7 — v_campaign_results
+################################################################
+
+// ============================================================
+// TABLE : v_campaign_results
+// Résultats des campagnes marketing
+// 30 lignes · 11 colonnes
+// ------------------------------------------------------------
+// COMMENT UTILISER :
+//   1. Dans Power BI Desktop, sélectionner la table v_campaign_results
+//      (ou en créer une via Accueil → Obtenir des données → CSV)
+//   2. Accueil → Transformer les données
+//   3. Accueil (Power Query) → Éditeur avancé
+//   4. Tout sélectionner (Ctrl+A) et coller ce code
+//   5. ⚠️ Modifier DossierCSV si les fichiers ont été déplacés
+//   6. Fermer et appliquer
+// ============================================================
+
+let
+    // ⚠️ Modifier ce chemin si les CSV ont été déplacés
+    DossierCSV = "C:\Users\HP\Desktop\STATIONIA\data\powerbi_sample",
+    FichierCSV = DossierCSV & "\v_campaign_results.csv",
+
+    Source = Csv.Document(
+        File.Contents(FichierCSV),
+        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+    ),
+
+    #"En-têtes promus" = Table.PromoteHeaders(
+        Source,
+        [PromoteAllScalars = true]
+    ),
+
+    #"Types modifiés" = Table.TransformColumnTypes(
+        #"En-têtes promus",
+        {
+            {"campaign_name", type text},
+            {"programme", type text},
+            {"send_date", type date},
+            {"total_sent", Int64.Type},
+            {"opened", Int64.Type},
+            {"clicked", Int64.Type},
+            {"converted", Int64.Type},
+            {"channel", type text},
+            {"open_rate", type number},
+            {"click_rate", type number},
+            {"conversion_rate", type number}
+        }
+    )
+
+in
+    #"Types modifiés"
+

@@ -17,16 +17,16 @@ logger = logging.getLogger("stationa.odoo")
 
 ANALYTIC_PLAN_NAME = "Station A"
 
-# Les 11 programmes (tokens alignés sur l'enum /profile et le frontend).
+# Les 12 programmes (tokens alignés sur l'enum /profile et le frontend).
 PROGRAMMES: List[str] = [
-    "Fikra", "CFYE", "Tamwil", "Wajed", "INDH", "Fundpreneur_INDH",
+    "Fikra", "CFYE", "Tamwil", "Wajed", "INDH", "INDH_Khemisset", "Fundpreneur_INDH",
     "Lalla_Home", "CraftPreneur", "BoostJob", "Robotika", "Digipreneur",
 ]
 
 # Pôle analytique de chaque programme.
 POLE_BY_PROGRAMME: Dict[str, str] = {
-    "Fikra": "B2G", "CFYE": "B2G", "INDH": "B2G", "Fundpreneur_INDH": "B2G",
-    "Lalla_Home": "B2G", "Robotika": "B2G",
+    "Fikra": "B2G", "CFYE": "B2G", "INDH": "B2G", "INDH_Khemisset": "B2G",
+    "Fundpreneur_INDH": "B2G", "Lalla_Home": "B2G", "Robotika": "B2G",
     "Tamwil": "B2B/B2C", "Wajed": "B2B/B2C", "BoostJob": "B2B/B2C", "Digipreneur": "B2B/B2C",
     "CraftPreneur": "Twiza",
 }
@@ -86,10 +86,15 @@ def sync_lead(lead: Dict[str, Any], programme: Optional[str] = None) -> Dict[str
             (endpoint /lead) intercepte cette erreur pour ne PAS bloquer le lead.
     """
     client = get_client()
-    client.authenticate()  # lève OdooError si Odoo est down -> géré par l'appelant.
+    # Authentifie seulement si la session n'est pas déjà établie (le singleton est
+    # partagé entre threads ; ré-authentifier à chaque lead muterait l'état commun).
+    # Lève OdooError si Odoo est down -> géré par l'appelant.
+    if client.uid is None:
+        client.authenticate()
 
     name = (lead.get("name") or "Contact ESTIA").strip()
     phone = (lead.get("telephone") or "").strip() or False
+    email = (lead.get("email") or "").strip() or False
     city = (lead.get("ville") or "").strip() or False
     pole = pole_for_programme(programme)
 
@@ -100,7 +105,7 @@ def sync_lead(lead: Dict[str, Any], programme: Optional[str] = None) -> Dict[str
         partner_id = int(found[0]) if found else None
     if partner_id is None:
         partner_id = int(client.call(
-            "res.partner", "create", [{"name": name, "phone": phone, "city": city}]
+            "res.partner", "create", [{"name": name, "phone": phone, "email": email, "city": city}]
         ))
 
     # 2) Source UTM "ESTIA Chatbot".
@@ -132,6 +137,7 @@ def sync_lead(lead: Dict[str, Any], programme: Optional[str] = None) -> Dict[str
         "contact_name": name,
         "partner_id": partner_id,
         "phone": phone,
+        "email_from": email,
         "city": city,
         "description": description or False,
         "type": "lead",

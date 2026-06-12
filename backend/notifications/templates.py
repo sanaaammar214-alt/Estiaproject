@@ -13,6 +13,7 @@ Les ``{nom}`` dans les chaînes sont remplis via ``str.format``.
 """
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import Dict, List, Optional, Tuple, TypedDict
 
 
@@ -155,16 +156,81 @@ _CAMPAIGN: Dict[str, _Template] = {
 }
 
 
+# =============================================================================
+# Présélection lead (checklist documents + lien Calendly)
+# =============================================================================
+
+_LEAD_QUALIFIED: Dict[str, _Template] = {
+    "fr": {
+        "subject": "Station A — Votre dossier {programme} a été présélectionné ✓",
+        "text": (
+            "Bonjour {name},\n\n"
+            "Félicitations ! Votre dossier pour le programme {programme}\n"
+            "a été présélectionné par notre équipe.\n\n"
+            "Pour préparer votre entretien téléphonique, merci de rassembler\n"
+            "les documents suivants :\n\n"
+            "📄 CIN ou Passeport (copie)\n"
+            "📄 CV ou présentation de votre projet (1-2 pages)\n"
+            "📄 Justificatif de domicile\n"
+            "{documents_specifiques}\n\n"
+            "Planifiez votre entretien ici : {calendly_url}\n\n"
+            "Notre équipe vous contactera dans les 48h pour confirmer\n"
+            "le créneau et vous guider sur la suite du processus.\n\n"
+            "À très bientôt,\n"
+            "L'équipe Station A"
+        ),
+        "template_name": "lead_qualified_fr",
+        "template_params": ["name", "programme", "calendly_url"],
+    },
+    "ar": {
+        "subject": "Station A — تم اختيار ملفك في برنامج {programme} ✓",
+        "text": (
+            "مرحبا {name}،\n\n"
+            "تهانينا! تم اختيار ملفك لبرنامج {programme} من طرف فريقنا.\n\n"
+            "للتحضير لمقابلتك الهاتفية، يرجى تجميع الوثائق التالية:\n\n"
+            "📄 البطاقة الوطنية أو جواز السفر (نسخة)\n"
+            "📄 السيرة الذاتية أو تقديم مشروعك\n"
+            "📄 إثبات الإقامة\n"
+            "{documents_specifiques}\n\n"
+            "حدد موعد مقابلتك هنا: {calendly_url}\n\n"
+            "سيتصل بك فريقنا خلال 48 ساعة لتأكيد الموعد.\n\n"
+            "فريق Station A"
+        ),
+        "template_name": "lead_qualified_ar",
+        "template_params": ["name", "programme", "calendly_url"],
+    },
+    "darija": {
+        "subject": "Station A — تم قبول ملفك ف برنامج {programme} ✓",
+        "text": (
+            "أهلا {name} 👋\n\n"
+            "مبروك! الملف ديالك ف برنامج {programme} تم قبولو من طرف الفريق ديالنا.\n\n"
+            "باش تحضر للمقابلة التيليفونية، جمع هاد الوثائق:\n\n"
+            "📄 CIN ولا Passeport (نسخة)\n"
+            "📄 CV ولا تقديم للمشروع ديالك\n"
+            "📄 إثبات السكن\n"
+            "{documents_specifiques}\n\n"
+            "حدد الميعاد ديالك هنا: {calendly_url}\n\n"
+            "الفريق ديالنا غادي يتصل بيك خلال 48 ساعة.\n\n"
+            "Station A"
+        ),
+        "template_name": "lead_qualified_darija",
+        "template_params": ["name", "programme", "calendly_url"],
+    },
+}
+
+
 def _render(tpl: _Template, context: Dict[str, str]) -> Tuple[str, str, str, List[str]]:
     """Applique ``context`` à un template et retourne (subject, text, template_name, params).
 
     Les paramètres positionnels Meta ({{1}}, {{2}}…) sont calculés depuis
     la liste ``template_params`` du template (ordre = ordre des positions).
     """
-    safe_context = {k: str(v) if v is not None else "" for k, v in context.items()}
+    # defaultdict(str) : une clé manquante rend "" au lieu de lever KeyError, et
+    # format_map ne réinterprète pas les valeurs (un {…} dans une valeur reste littéral).
+    safe_context = defaultdict(str, {k: str(v) if v is not None else "" for k, v in context.items()})
 
-    subject = tpl.get("subject", "").format(**safe_context)
-    text = tpl.get("text", "").format(**safe_context)
+    subject = tpl.get("subject", "").format_map(safe_context)
+    text = tpl.get("text", "").format_map(safe_context)
     template_name = tpl.get("template_name", "")
     param_keys = tpl.get("template_params", [])
     params = [safe_context.get(k, "") for k in param_keys]
@@ -184,3 +250,8 @@ def render_stage_changed(language: Optional[str], context: Dict[str, str]) -> Tu
 def render_campaign(language: Optional[str], context: Dict[str, str]) -> Tuple[str, str, str, List[str]]:
     """Rendu du fallback de campagne (utilisé si le dashboard ne fournit pas de texte)."""
     return _render(_CAMPAIGN[_resolve_lang(language)], context)
+
+
+def render_lead_qualified(language: Optional[str], context: Dict[str, str]) -> Tuple[str, str, str, List[str]]:
+    """Rendu du template « présélection » (checklist + Calendly) dans la langue demandée."""
+    return _render(_LEAD_QUALIFIED[_resolve_lang(language)], context)

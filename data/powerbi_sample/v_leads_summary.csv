@@ -1,0 +1,81 @@
+﻿lead_id,partner_name,partner_email,partner_phone,programme,pole,source,stage,city,create_date,probability,won,lost
+1,Said Alaoui,said.alaoui@hotmail.com,+212 628024248,Dare,B2C,chatbot,Qualifié,Tanger,2026-01-20,33,0,0
+2,Meriem Sefiani,meriem.sefiani@yahoo.fr,+212 737326368,Robotika,B2B,website,En cours,Agadir,2026-02-01,51,0,0
+3,أحمد بوشتة,candidat003@yahoo.fr,+212 715917225,Agri_Innov,B2G,chatbot,Gagné,Fès,2025-12-29,100,1,0
+4,Badr Eddine Filali,badr.eddine.filali@outlook.com,+212 625015458,Robotika,B2B,chatbot,Nouveau,Tanger,2026-05-03,6,0,0
+5,Badr Eddine Filali,badr.eddine.filali@yahoo.fr,+212 727105448,Robotika,B2B,chatbot,Gagné,Rabat,2026-05-31,100,1,0
+6,Said Alaoui,said.alaoui@gmail.com,+212 785146293,Lalla_Home_2,B2C,referral,Gagné,Rabat,2026-01-03,100,1,0
+7,Hakim Bouzidi,hakim.bouzidi@yahoo.fr,+212 713326769,Eco_Artisan,B2G,chatbot,En cours,Tanger,2026-02-25,55,0,0
+8,Safae Bennani,safae.bennani@gmail.com,+212 715197528,Smart_Energie,B2B,referral,Gagné,Casablanca,2026-02-13,100,1,0
+9,Fatima Zohra Alami,fatima.zohra.alami@gmail.com,+212 663481198,Green_Impulse,B2B,chatbot,Qualifié,Agadir,2026-03-31,45,0,0
+10,Tarik Doukkali,tarik.doukkali@hotmail.com,+212 625480907,CFYE,B2G,referral,En cours,Casablanca,2026-01-13,53,0,0
+11,Meriem Sefiani,meriem.sefiani@outlook.com,+212 752101056,Green_Impulse,B2B,website,Qualifié,Oujda,2026-05-12,43,0,0
+12,Leila Chraibi,leila.chraibi@gmail.com,+212 710226999,Agri_Innov,B2G,website,Nouveau,Agadir,2025-12-17,11,0,0
+13,خديجة الأمراني,candidat013@yahoo.fr,+212 799038359,CliMark,B2B,referral,Nouveau,Fès,2026-03-26,14,0,0
+14,Tarik Doukkali,tarik.doukkali@hotmail.com,+212 635748341,Robotika,B2B,website,Gagné,Meknès,2025-12-19,100,1,0
+15,Amine Kettani,amine.kettani@outlook.com,+212 650785405,Lalla_Home,B2C,chatbot,Nouveau,Rabat,2026-01-13,15,0,0
+16,Imane Chraibi,imane.chraibi@yahoo.fr,+212 732775593,CliMark,B2B,website,En cours,Casablanca,2025-12-23,57,0,0
+17,Rim Boumehdi,rim.boumehdi@hotmail.com,+212 636726767,Green_Impulse,B2B,chatbot,Qualifié,Casablanca,2026-02-09,39,0,0
+18,Assia Khadiri,assia.khadiri@yahoo.fr,+212 776354180,CliMark,B2B,chatbot,Nouveau,Casablanca,2025-12-16,5,0,0
+19,Fatima Zohra Alami,fatima.zohra.alami@yahoo.fr,+212 716740197,INDH_Khemisset,B2G,website,Perdu,Tanger,2026-05-10,0,0,1
+20,Said Alaoui,said.alaoui@hotmail.com,+212 792228802,Dare,B2C,referral,Qualifié,Tanger,2026-02-21,30,0,0
+21,Imane Chraibi,imane.chraibi@hotmail.com,+212 695585469,Lalla_Home,B2C,chatbot,Nouveau,Fès,2026-02-06,12,0,0
+22,خديجة الأمراني,candidat022@yahoo.fr,+212 646468984,Dare,B2C,chatbot,Qualifié,Tanger,2026-05-21,29,0,0
+23,Siham El Amrani,siham.el.amrani@yahoo.fr,+212 618620650,Eco_Artisan,B2G,website,En cours,Casablanca,2026-02-11,56,0,0
+24,Marouane Filali,marouane.filali@outlook.com,+212 788393811,Lalla_Home,B2C,event,Perdu,Casablanca,2026-01-14,0,0,1
+25,Houda Bensouda,houda.bensouda@hotmail.com,+212 766240084,Lalla_Home,B2C,website,Gagné,Fès,2026-01-07,100,1,0
+26,Mehdi Lahlou,mehdi.lahlou@outlook.com,+212 713895645,CFYE,B2G,chatbot,En cours,Marrakech,2026-02-27,54,0,0
+27,Adam El Mansouri,adam.el.mansouri@gmail.com,+212 789442503,CliMark,B2B,website,Qualifié,Casablanca,2025-12-28,29,0,0
+28,Yassine El Fassi,yassine.el.fassi@gmail.com,+212 760882459,Lalla_Home,B2C,chatbot,Qualifié,Rabat,2026-03-16,33,0,0
+29,Leila Chraibi,leila.chraibi@gmail.com,+212 712601580,Lalla_Home_2,B2C,referral,Nouveau,Casablanca,2026-03-13,12,0,0
+30,Ikram Berrada,ikram.berrada@gmail.com,+212 643189803,Dare,B2C,chatbot,En cours,Casablanca,2026-05-02,65,0,0
+31,Said Alaoui,said.alaoui@gmail.com,+212 672415804,Eco_Artisan,B2G,website,Gagné,Fès,2026-04-29,100,1,0
+32,نجوى العلوي,candidat032@gmail.com,+212 787282128,Lalla_Home,B2C,website,En cours,Meknès,2026-03-01,68,0,0
+33,Nour Eddine Fassi,nour.eddine.fassi@yahoo.fr,+212 650477742,CFYE,B2G,referral,En cours,Marrakech,2026-05-11,67,0,0
+34,Soufiane Hajji,soufiane.hajji@hotmail.com,+212 677908907,Lalla_Home,B2C,website,Qualifié,Casablanca,2026-02-23,28,0,0
+35,Rachid Ghazali,rachid.ghazali@outlook.com,+212 668450095,Dare,B2C,chatbot,Gagné,Rabat,2025-12-26,100,1,0
+36,Ikram Berrada,ikram.berrada@outlook.com,+212 768461818,Agri_Innov,B2G,referral,En cours,Marrakech,2026-03-20,58,0,0
+37,Assia Khadiri,assia.khadiri@outlook.com,+212 672372114,Robotika,B2B,website,Qualifié,Marrakech,2026-03-16,40,0,0
+38,Yassine El Fassi,yassine.el.fassi@outlook.com,+212 657623800,CliMark,B2B,referral,Gagné,Casablanca,2026-01-09,100,1,0
+39,Younes Belkadi,younes.belkadi@yahoo.fr,+212 642394260,Lalla_Home,B2C,referral,Qualifié,Rabat,2026-04-10,45,0,0
+40,Imane Chraibi,imane.chraibi@gmail.com,+212 649491631,Eco_Artisan,B2G,chatbot,En cours,Marrakech,2026-03-24,67,0,0
+41,Younes Belkadi,younes.belkadi@hotmail.com,+212 783871890,Agri_Innov,B2G,chatbot,Gagné,Fès,2026-04-02,100,1,0
+42,إبراهيم الفاسي,candidat042@gmail.com,+212 726046365,CliMark,B2B,referral,Nouveau,Meknès,2025-12-16,10,0,0
+43,Latifa Znagui,latifa.znagui@outlook.com,+212 789133014,Smart_Energie,B2B,event,Nouveau,Rabat,2026-03-30,8,0,0
+44,Fatima Zohra Alami,fatima.zohra.alami@hotmail.com,+212 650569669,Lalla_Home_2,B2C,chatbot,Qualifié,Rabat,2026-04-01,26,0,0
+45,Salma Benhaddou,salma.benhaddou@yahoo.fr,+212 723769080,CFYE,B2G,referral,Nouveau,Marrakech,2026-02-10,20,0,0
+46,Yassine El Fassi,yassine.el.fassi@gmail.com,+212 774119726,Dare,B2C,chatbot,Qualifié,Casablanca,2026-02-05,43,0,0
+47,Rim Boumehdi,rim.boumehdi@gmail.com,+212 630024960,INDH_Khemisset,B2G,referral,Nouveau,Meknès,2026-05-20,12,0,0
+48,Mouad El Idrissi,mouad.el.idrissi@outlook.com,+212 680138498,Lalla_Home,B2C,chatbot,En cours,Tanger,2026-03-26,68,0,0
+49,Adam El Mansouri,adam.el.mansouri@gmail.com,+212 637888820,Agri_Innov,B2G,website,En cours,Casablanca,2026-05-21,55,0,0
+50,Badr Eddine Filali,badr.eddine.filali@gmail.com,+212 610359129,Green_Impulse,B2B,website,Qualifié,Marrakech,2026-02-10,26,0,0
+51,Salma Benhaddou,salma.benhaddou@hotmail.com,+212 719553585,Smart_Energie,B2B,website,Perdu,Tanger,2026-01-01,0,0,1
+52,Rania Tahiri,rania.tahiri@yahoo.fr,+212 645652586,Eco_Artisan,B2G,referral,Qualifié,Casablanca,2026-04-29,44,0,0
+53,Oumaima Berrada,oumaima.berrada@hotmail.com,+212 726690465,Lalla_Home_2,B2C,website,Nouveau,Casablanca,2026-02-27,13,0,0
+54,Iliass El Ouadii,iliass.el.ouadii@outlook.com,+212 690267122,Lalla_Home_2,B2C,chatbot,Nouveau,Rabat,2026-03-20,13,0,0
+55,Fatima Zohra Alami,fatima.zohra.alami@gmail.com,+212 787342561,Agri_Innov,B2G,chatbot,Nouveau,Fès,2026-02-10,19,0,0
+56,Khalid Bennis,khalid.bennis@outlook.com,+212 722246348,Lalla_Home,B2C,website,Perdu,Rabat,2026-03-20,0,0,1
+57,Malak Benkirane,malak.benkirane@outlook.com,+212 798930456,CFYE,B2G,event,Nouveau,Agadir,2026-01-21,6,0,0
+58,Zineb Mansouri,zineb.mansouri@hotmail.com,+212 725558733,CliMark,B2B,event,En cours,Rabat,2026-01-30,64,0,0
+59,Malak Benkirane,malak.benkirane@gmail.com,+212 679583757,Green_Impulse,B2B,chatbot,En cours,Fès,2026-01-01,56,0,0
+60,Mehdi Lahlou,mehdi.lahlou@yahoo.fr,+212 768802946,Dare,B2C,referral,Nouveau,Rabat,2026-06-03,12,0,0
+61,Badr Eddine Filali,badr.eddine.filali@gmail.com,+212 722510327,Agri_Innov,B2G,chatbot,Nouveau,Agadir,2026-05-12,19,0,0
+62,Marouane Filali,marouane.filali@yahoo.fr,+212 749172995,Lalla_Home,B2C,website,Nouveau,Casablanca,2026-02-07,20,0,0
+63,Badr Eddine Filali,badr.eddine.filali@yahoo.fr,+212 735583290,Dare,B2C,event,Gagné,Rabat,2026-05-07,100,1,0
+64,Hamid Berrada,hamid.berrada@hotmail.com,+212 647962005,Green_Impulse,B2B,referral,Nouveau,Agadir,2026-01-13,20,0,0
+65,Rania Tahiri,rania.tahiri@outlook.com,+212 754619335,Agri_Innov,B2G,website,Qualifié,Rabat,2026-02-14,31,0,0
+66,Ghita Bernouss,ghita.bernouss@outlook.com,+212 665133300,Robotika,B2B,chatbot,Gagné,Fès,2025-12-12,100,1,0
+67,عمر الحسناوي,candidat067@yahoo.fr,+212 626944487,Dare,B2C,website,Qualifié,Marrakech,2026-05-16,28,0,0
+68,Oumaima Berrada,oumaima.berrada@outlook.com,+212 629348212,Smart_Energie,B2B,website,Nouveau,Marrakech,2026-05-02,7,0,0
+69,Hamid Berrada,hamid.berrada@outlook.com,+212 654099326,Lalla_Home_2,B2C,referral,En cours,Agadir,2026-03-05,65,0,0
+70,Bilal Mansouri,bilal.mansouri@gmail.com,+212 641510328,Robotika,B2B,website,Perdu,Tanger,2026-04-13,0,0,1
+71,Mouad El Idrissi,mouad.el.idrissi@gmail.com,+212 732329103,Lalla_Home,B2C,website,Qualifié,Tanger,2026-05-30,26,0,0
+72,Houda Bensouda,houda.bensouda@hotmail.com,+212 729538047,Robotika,B2B,chatbot,Nouveau,Rabat,2025-12-18,10,0,0
+73,أحمد بوشتة,candidat073@yahoo.fr,+212 676795767,Green_Impulse,B2B,event,Nouveau,Casablanca,2026-02-12,13,0,0
+74,Said Alaoui,said.alaoui@gmail.com,+212 748605268,Dare,B2C,website,En cours,Casablanca,2026-02-17,59,0,0
+75,Wafaa Kettani,wafaa.kettani@outlook.com,+212 771315464,Dare,B2C,referral,Nouveau,Casablanca,2026-03-04,20,0,0
+76,Siham El Amrani,siham.el.amrani@hotmail.com,+212 749625201,CliMark,B2B,chatbot,Nouveau,Agadir,2026-03-01,13,0,0
+77,Bilal Mansouri,bilal.mansouri@gmail.com,+212 748412328,CliMark,B2B,referral,Nouveau,Casablanca,2026-03-12,12,0,0
+78,Adam El Mansouri,adam.el.mansouri@hotmail.com,+212 694322033,Dare,B2C,chatbot,Qualifié,Marrakech,2026-05-31,39,0,0
+79,Khalid Bennis,khalid.bennis@hotmail.com,+212 622097496,Smart_Energie,B2B,event,En cours,Casablanca,2026-02-24,54,0,0
+80,Safae Bennani,safae.bennani@hotmail.com,+212 732084778,Dare,B2C,chatbot,Nouveau,Agadir,2026-02-07,14,0,0

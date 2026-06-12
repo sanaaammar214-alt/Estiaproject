@@ -4,7 +4,8 @@
     1. Lire chaque fichier Markdown et son frontmatter YAML (métadonnées du chunk).
     2. Découper le contenu sur les titres Markdown (``##``, ``###``).
     3. Sous-découper les sections trop longues pour viser 200-400 tokens.
-    4. Générer les embeddings via Voyage AI (``voyage-3``).
+    4. Générer les embeddings en local via HuggingFace (``intfloat/multilingual-e5-base``).
+       (PROD : basculer vers Voyage AI ``voyage-3`` — voir ``rag/config.py``.)
     5. Persister la vector store dans ``data/chroma_db/``.
 
 La base n'est PAS recréée si elle existe déjà (sauf avec ``--force``).
@@ -19,18 +20,22 @@ import argparse
 import shutil
 import sys
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import TYPE_CHECKING, Any, Dict, List
 
 import frontmatter
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_text_splitters import (
-    MarkdownHeaderTextSplitter,
-    RecursiveCharacterTextSplitter,
-)
-from langchain_huggingface import HuggingFaceEmbeddings
 
 from rag import config
+
+# Imports ML lourds (langchain_text_splitters -> sentence_transformers -> sklearn
+# -> scipy -> torch) chargés PARESSEUSEMENT dans les fonctions qui en ont besoin.
+# Les charger au niveau module ferait planter le démarrage de l'API (uvicorn) :
+# ce module est importé par rag.retriever, lui-même importé au chargement de
+# api.main, alors qu'aucun de ces poids lourds n'est requis pour servir l'API
+# (seulement pour l'ingestion ou, paresseusement, à la première requête RAG).
+if TYPE_CHECKING:  # uniquement pour le typage statique, jamais à l'exécution
+    from langchain_huggingface import HuggingFaceEmbeddings
 
 
 def _flatten_metadata(meta: Dict[str, Any]) -> Dict[str, Any]:
@@ -63,6 +68,12 @@ def load_chunks(knowledge_base_dir: Path = config.KNOWLEDGE_BASE_DIR) -> List[Do
     Raises:
         FileNotFoundError: si aucun fichier ``.md`` n'est trouvé.
     """
+    # Import paresseux : éviter de charger sentence_transformers au démarrage de l'API.
+    from langchain_text_splitters import (
+        MarkdownHeaderTextSplitter,
+        RecursiveCharacterTextSplitter,
+    )
+
     md_files = sorted(knowledge_base_dir.rglob("*.md"))
     if not md_files:
         raise FileNotFoundError(f"Aucun fichier .md trouvé dans {knowledge_base_dir}")
@@ -110,28 +121,32 @@ def store_exists(persist_dir: Path = config.CHROMA_DIR) -> bool:
     return persist_dir.exists() and any(persist_dir.iterdir())
 
 
-class _E5Embeddings(HuggingFaceEmbeddings):
-    """Embeddings e5 avec les préfixes ``query:`` / ``passage:`` requis.
-
-    Les modèles ``intfloat/e5`` attendent ces préfixes pour distinguer les
-    requêtes des documents ; sans eux, la qualité (surtout cross-lingue,
-    ex. darija) chute fortement. La normalisation des vecteurs est activée
-    pour fonctionner de pair avec l'espace cosinus.
-    """
-
-    def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        return super().embed_documents([f"passage: {t}" for t in texts])
-
-    def embed_query(self, text: str) -> List[float]:
-        return super().embed_query(f"query: {text}")
-
-
-def _build_embeddings() -> HuggingFaceEmbeddings:
+def _build_embeddings() -> "HuggingFaceEmbeddings":
     """Instancie les embeddings HuggingFace (modèle local, multilingue, gratuit).
 
     PHASE DEV : aucun appel réseau ni clé requis (téléchargement du modèle au
     premier usage). PROD : remplacer par ``VoyageAIEmbeddings(model=...)``.
+
+    L'import de ``langchain_huggingface`` (qui charge sentence_transformers/torch)
+    est paresseux : il ne doit pas peser sur le démarrage de l'API.
     """
+    from langchain_huggingface import HuggingFaceEmbeddings
+
+    class _E5Embeddings(HuggingFaceEmbeddings):
+        """Embeddings e5 avec les préfixes ``query:`` / ``passage:`` requis.
+
+        Les modèles ``intfloat/e5`` attendent ces préfixes pour distinguer les
+        requêtes des documents ; sans eux, la qualité (surtout cross-lingue,
+        ex. darija) chute fortement. La normalisation des vecteurs est activée
+        pour fonctionner de pair avec l'espace cosinus.
+        """
+
+        def embed_documents(self, texts: List[str]) -> List[List[float]]:
+            return super().embed_documents([f"passage: {t}" for t in texts])
+
+        def embed_query(self, text: str) -> List[float]:
+            return super().embed_query(f"query: {text}")
+
     return _E5Embeddings(
         model_name=config.EMBEDDING_MODEL,
         encode_kwargs={"normalize_embeddings": True},

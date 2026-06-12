@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import urllib.error
 import urllib.request
 from typing import Any, List, Optional
@@ -53,8 +54,15 @@ class OdooClient:
     ) -> None:
         self.url = (url or os.getenv("ODOO_URL") or "http://localhost:8069").rstrip("/")
         self.db = db or os.getenv("ODOO_DB") or "stationa"
-        self.username = username or os.getenv("ODOO_USERNAME") or "admin"
-        self.password = password or os.getenv("ODOO_PASSWORD") or "admin"
+        # Identifiants : aucun défaut codé en dur (pas de "admin/admin" silencieux).
+        # Absents -> l'authentification lèvera OdooError, gérée par l'appelant.
+        self.username = username or os.getenv("ODOO_USERNAME") or ""
+        self.password = password or os.getenv("ODOO_PASSWORD") or ""
+        if not (self.username and self.password):
+            logger.warning(
+                "Identifiants Odoo absents (ODOO_USERNAME / ODOO_PASSWORD) — "
+                "l'authentification échouera tant qu'ils ne sont pas fournis."
+            )
         self.timeout = timeout
         self.uid: Optional[int] = None
 
@@ -156,11 +164,19 @@ class OdooClient:
 
 # Singleton pratique partagé par l'API et les scripts.
 _client: Optional[OdooClient] = None
+_client_lock = threading.Lock()
 
 
 def get_client() -> OdooClient:
-    """Retourne une instance partagée d'``OdooClient`` (créée à la demande)."""
+    """Retourne une instance partagée d'``OdooClient`` (créée à la demande).
+
+    Création protégée par un verrou : les endpoints FastAPI synchrones tournent
+    dans un pool de threads, deux requêtes concurrentes pourraient sinon
+    initialiser deux clients.
+    """
     global _client
     if _client is None:
-        _client = OdooClient()
+        with _client_lock:
+            if _client is None:
+                _client = OdooClient()
     return _client

@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import logo from "../assets/logo.png";
 import AvatarSTIA from "../components/AvatarSTIA";
 import AvatarSTIANetwork from "../components/AvatarSTIANetwork";
 import AvatarESTIA from "../components/AvatarESTIA";
 import AvatarESTIAOrb from "../components/AvatarESTIAOrb";
-import DashboardPreview from "../components/DashboardPreview";
 
 // ---------------------------------------------------------------------------
 //  Bibliothèque d'icônes SVG inline (zéro emoji, zéro lib externe).
@@ -110,12 +109,11 @@ function Icon({ name, className = "h-5 w-5" }) {
 // ---------------------------------------------------------------------------
 
 const NAV_LINKS = [
-  { icon: "brain",      label: "Mon Profil",    href: "#accueil" },
-  { icon: "briefcase",  label: "Programmes",    href: "#programmes" },
-  { icon: "dollar",     label: "Financements",  href: "#services" },
-  { icon: "graduation", label: "Formations",    href: "#explorer" },
-  { icon: "users",      label: "Accompagnement", href: "#accompagnement" },
-  { icon: "chart",      label: "Dashboard",     href: "#dashboard" },
+  { icon: "compass",    label: "Explorer",           href: "#explorer" },
+  { icon: "briefcase",  label: "Programmes",         href: "#programmes" },
+  { icon: "users",      label: "Accompagnement",     href: "#accompagnement" },
+  { icon: "rocket",     label: "Comment ça marche",  href: "#comment" },
+  { icon: "dollar",     label: "Services",           href: "#services" },
 ];
 
 const EXPLORER_CARDS = [
@@ -400,6 +398,168 @@ function ProgrammesCarousel() {
 }
 
 // ---------------------------------------------------------------------------
+//  Section 9 — Compteurs animés + témoignages (fond sombre).
+// ---------------------------------------------------------------------------
+const COUNTERS = [
+  { value: 500, prefix: "+", suffix: "", label: "Entrepreneurs" },
+  { value: 12, prefix: "", suffix: "", label: "Villes" },
+  { value: 3, prefix: "", suffix: "", label: "Langues" },
+  { value: 48, prefix: "", suffix: "h", label: "Réponse" },
+];
+
+const TEMOIGNAGES = [
+  {
+    name: "Fatima Z.",
+    ville: "Rabat",
+    programme: "Lalla Home",
+    pole: "B2G",
+    citation:
+      "Grâce à Lalla Home, j'ai lancé mon atelier et gagné en autonomie économique.",
+  },
+  {
+    name: "Youssef A.",
+    ville: "Fès",
+    programme: "CraftPreneur",
+    pole: "Twiza",
+    citation:
+      "CraftPreneur a donné une vraie visibilité à mes produits artisanaux.",
+  },
+  {
+    name: "Salma B.",
+    ville: "Casablanca",
+    programme: "Digipreneur",
+    pole: "B2B/B2C",
+    citation:
+      "Avec Digipreneur, ma boutique en ligne a doublé ses ventes en quelques mois.",
+  },
+];
+
+/** Avatar généré (initiales) via ui-avatars, thème orange Station A. */
+function avatarUrl(name) {
+  return `https://ui-avatars.com/api/?name=${name.replace(/\s+/g, "+")}&background=E8611A&color=fff&bold=true`;
+}
+
+/** Compteur qui s'incrémente de 0 à `value` quand `start` passe à true. */
+function Counter({ value, prefix = "", suffix = "", label, start }) {
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    if (!start) return undefined;
+    let raf;
+    const duration = 1500;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic
+      setN(Math.round(eased * value));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [start, value]);
+
+  return (
+    <div className="text-center">
+      <p className="text-4xl font-extrabold tabular-nums text-[#E8611A] sm:text-5xl">
+        {prefix}
+        {n}
+        {suffix}
+      </p>
+      <p className="mt-2 text-sm font-medium text-white/60">{label}</p>
+    </div>
+  );
+}
+
+function StatsTemoignages() {
+  const ref = useRef(null);
+  const [started, setStarted] = useState(false);
+
+  // Déclenche l'animation des compteurs au premier scroll dans la vue.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setStarted(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.3 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <section id="dashboard" className="bg-[#0D1B2A] px-6 py-20">
+      {/* Compteurs animés */}
+      <div ref={ref} className="mx-auto max-w-5xl text-center">
+        <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-[#E8611A] px-4 py-1.5 text-xs font-bold tracking-wide text-white">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+          STATION A EN CHIFFRES
+        </span>
+        <h2 className="text-2xl font-bold text-white">
+          L'impact d'ESTIA en <span className="text-[#E8611A]">chiffres</span>
+        </h2>
+
+        <div className="mt-12 grid grid-cols-2 gap-8 sm:grid-cols-4">
+          {COUNTERS.map((c) => (
+            <Counter key={c.label} {...c} start={started} />
+          ))}
+        </div>
+      </div>
+
+      {/* Témoignages */}
+      <div className="mx-auto mt-20 max-w-6xl">
+        <h3 className="text-center text-xl font-bold text-white">
+          Ils ont été accompagnés par{" "}
+          <span className="text-[#E8611A]">Station A</span>
+        </h3>
+
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {TEMOIGNAGES.map((t) => (
+            <article
+              key={t.name}
+              className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-6 transition-colors hover:border-[#E8611A]/40"
+            >
+              <div className="flex items-center gap-3">
+                <img
+                  src={avatarUrl(t.name)}
+                  alt={t.name}
+                  loading="lazy"
+                  className="h-12 w-12 rounded-full"
+                />
+                <div>
+                  <p className="font-semibold text-white">{t.name}</p>
+                  <p className="flex items-center gap-1 text-xs text-white/50">
+                    <Icon name="map-pin" className="h-3.5 w-3.5 text-[#E8611A]" />
+                    {t.ville}
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-4 text-sm leading-relaxed text-white/70">
+                « {t.citation} »
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#E8611A] px-3 py-1 text-[11px] font-bold text-white">
+                  {t.programme}
+                </span>
+                <span className="rounded-full border border-white/15 px-3 py-1 text-[11px] font-medium text-white/60">
+                  Pôle {t.pole}
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 //  Page d'accueil ESTIA — style Station A + touche IA créative.
 // ---------------------------------------------------------------------------
 function LandingPage() {
@@ -435,6 +595,12 @@ function LandingPage() {
           </div>
 
           <div className="flex items-center gap-4">
+            <Link
+              to="/dashboard"
+              className="hidden lg:flex items-center text-sm text-gray-400 hover:text-gray-600 transition-colors"
+            >
+              Espace Manager
+            </Link>
             <button
               type="button"
               onClick={goChat}
@@ -817,26 +983,9 @@ function LandingPage() {
       </section>
 
       {/* =========================================================
-         9 — DASHBOARD PREVIEW
+         9 — COMPTEURS ANIMÉS + TÉMOIGNAGES
          ========================================================= */}
-      <section id="dashboard" className="bg-[#0D1B2A] px-6 py-20">
-        <div className="text-center">
-          <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-[#E8611A] px-4 py-1.5 text-xs font-bold tracking-wide text-white">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
-            TABLEAU DE BORD EN TEMPS RÉEL
-          </span>
-          <h2 className="text-2xl font-bold text-white">
-            Station A en <span className="text-[#E8611A]">chiffres</span>
-          </h2>
-          <p className="mt-3 text-white/55">
-            Candidatures traitées par ESTIA, synchronisées avec Odoo CRM.
-          </p>
-        </div>
-
-        <div className="mt-12">
-          <DashboardPreview />
-        </div>
-      </section>
+      <StatsTemoignages />
 
       {/* =========================================================
          12 — FOOTER (noir profond)

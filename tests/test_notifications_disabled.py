@@ -242,5 +242,90 @@ class TestLeadEndpointWithNotificationsOff(unittest.TestCase):
         self.assertEqual(response.json()["status"], "processed")
 
 
+class TestLeadQualifiedTrigger(unittest.TestCase):
+    """Tests for the new notify_lead_qualified trigger (3 new tests → total 21)."""
+
+    def test_notify_lead_qualified_disabled(self) -> None:
+        """notify_lead_qualified() does not raise with disabled providers.
+
+        Both whatsapp and email statuses must be in {disabled, skipped} —
+        never 'sent' when no provider credentials are present.
+        """
+        # Strip all real credentials so providers stay disabled.
+        for _var in (
+            "NOTIFY_WHATSAPP_PROVIDER", "NOTIFY_EMAIL_PROVIDER",
+            "WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID",
+            "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_WHATSAPP_FROM",
+            "SMTP_HOST", "SMTP_FROM", "RESEND_API_KEY",
+        ):
+            os.environ.pop(_var, None)
+        os.environ["CALENDLY_URL"] = "https://calendly.com/stationa"
+
+        svc = NotificationService()
+        result = svc.notify_lead_qualified(
+            {
+                "name": "Amina",
+                "telephone": "0612345678",
+                "email": "amina@test.ma",
+                "language": "fr",
+            },
+            programme="Lalla_Home",
+            opted_in_whatsapp=True,
+        )
+
+        self.assertIn("whatsapp", result)
+        self.assertIn("email", result)
+        self.assertIn(result["whatsapp"]["status"], {"disabled", "skipped"})
+        self.assertIn(result["email"]["status"],    {"disabled", "skipped"})
+
+    def test_stage_changed_routes_qualified(self) -> None:
+        """new_stage='Qualifié' → trigger='lead_qualified', HTTP 200."""
+        from fastapi.testclient import TestClient
+        from api.main import app
+
+        client = TestClient(app)
+        response = client.post(
+            "/crm/stage-changed",
+            json={
+                "name": "Fatima Zahra",
+                "telephone": "0612345678",
+                "email": "fz@test.ma",
+                "language": "fr",
+                "programme": "Lalla_Home",
+                "old_stage": "Nouveau lead",
+                "new_stage": "Qualifié",
+                "opted_in_whatsapp": False,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body.get("status"),  "processed")
+        self.assertEqual(body.get("trigger"), "lead_qualified")
+
+    def test_stage_changed_routes_generic(self) -> None:
+        """new_stage='Inscrit' → trigger='stage_changed', HTTP 200."""
+        from fastapi.testclient import TestClient
+        from api.main import app
+
+        client = TestClient(app)
+        response = client.post(
+            "/crm/stage-changed",
+            json={
+                "name": "Youssef",
+                "telephone": "0623456789",
+                "email": "youssef@test.ma",
+                "language": "fr",
+                "programme": "CFYE",
+                "old_stage": "Qualifié par ESTIA",
+                "new_stage": "Inscrit au programme",
+                "opted_in_whatsapp": False,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body.get("status"),  "processed")
+        self.assertEqual(body.get("trigger"), "stage_changed")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

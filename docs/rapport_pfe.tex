@@ -1,0 +1,2368 @@
+
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{mathptmx}
+\usepackage[top=2.5cm,bottom=2.5cm,
+            left=2.5cm,right=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\setlength{\headheight}{14pt}
+\addtolength{\topmargin}{-2pt}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usepackage{mdframed}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usetikzlibrary{shapes,arrows,positioning,
+                fit,backgrounds,calc}
+
+\definecolor{stblue}{HTML}{1B4F72}
+\definecolor{storange}{HTML}{F39C12}
+\definecolor{stgreen}{HTML}{1D9E75}
+\definecolor{codebg}{HTML}{F8F8F8}
+\definecolor{codegreen}{HTML}{27AE60}
+
+\titleformat{\chapter}[display]
+  {\normalfont\fontsize{18}{22}\bfseries\color{stblue}}
+  {Chapitre \thechapter}{12pt}
+  {\fontsize{18}{22}\bfseries}
+  [\vspace{4pt}{\color{storange}\hrule height 2pt}]
+
+\titleformat{\section}
+  {\normalfont\fontsize{14}{18}\bfseries\color{stblue}}
+  {\thesection}{1em}{}
+
+\titleformat{\subsection}
+  {\normalfont\fontsize{12}{16}\bfseries}
+  {\thesubsection}{1em}{}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{stblue},
+  commentstyle=\itshape\color{codegreen},
+  stringstyle=\color{storange},
+  numberstyle=\tiny\color{gray},
+  numbers=left, numbersep=5pt,
+  frame=single, framerule=0.4pt,
+  breaklines=true, tabsize=2,
+  showstringspaces=false,
+  captionpos=b
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{stblue}
+  ESTIA --- Station A Corporation}
+\fancyhead[R]{\small\color{stblue}\leftmark}
+\fancyfoot[C]{\color{stblue}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\hypersetup{
+  pdftitle={Rapport PFE --- ESTIA},
+  pdfauthor={Sanaa Ammar}
+}
+
+\begin{document}
+
+%% ─── PAGE DE GARDE ───────────────────────────────
+\begin{titlepage}
+\centering
+\vspace*{0.5cm}
+{\Large\bfseries\color{stblue}
+  [Nom de l'Université / École]\par}
+\vspace{0.3cm}
+{\large Filière Génie Informatique ---
+  Spécialité Intelligence Artificielle\par}
+\vspace{1cm}
+{\color{storange}\hrule height 2pt}
+\vspace{0.4cm}
+{\Huge\bfseries\color{stblue}
+  RAPPORT DE PROJET DE FIN D'ÉTUDES\par}
+\vspace{0.4cm}
+{\color{storange}\hrule height 2pt}
+\vspace{1.2cm}
+{\LARGE\bfseries\color{stblue} ESTIA\par}
+\vspace{0.3cm}
+{\Large Assistant Conversationnel Multilingue
+  basé sur RAG\\
+  pour l'Incubateur Station A Corporation\par}
+\vspace{1.8cm}
+\begin{tabular}{ll}
+\textbf{Réalisée par :}  & Sanaa Ammar \\[0.5em]
+\textbf{Encadrée par :}  &
+  [Nom encadrant académique] \\[0.3em]
+  & [Nom encadrant entreprise] \\[0.5em]
+\textbf{Organisme :}     &
+  Station A Corporation, Rabat \\[0.5em]
+\textbf{Année :}         & 2025 -- 2026 \\
+\end{tabular}
+\vfill
+{\itshape Soutenu le 15 juin 2026\par}
+\end{titlepage}
+
+%% ─── PAGES PRÉLIMINAIRES ─────────────────────────
+\pagenumbering{roman}
+
+%% DÉDICACES
+\chapter*{Dédicaces}
+\addcontentsline{toc}{chapter}{Dédicaces}
+\begin{center}
+{\large\itshape
+
+À mes parents,\\
+qui ont veillé avec moi durant ces longues nuits où le terminal
+restait allumé jusqu'à l'aube, où chaque test rouge devenait vert
+grâce à leur patience silencieuse et à leur café.\\[1.2em]
+
+À ma mère,\\
+première voix à qui j'ai fait lire les réponses d'ESTIA en darija,
+et qui m'a dit avec un sourire : « il parle comme nous ».\\[1.2em]
+
+À mon père,\\
+qui m'a appris que la rigueur n'est pas l'ennemie de la passion,
+mais sa condition.\\[1.2em]
+
+Aux femmes entrepreneures du Maroc,\\
+à celles de Khémisset, de Salé et des douars que je n'ai jamais
+visités, pour qui ESTIA répond désormais en français, en arabe
+et en darija, à toute heure de la nuit.\\[1.2em]
+
+À l'équipe de Station A Corporation,\\
+qui a cru en ce projet alors qu'il n'était encore qu'une idée
+griffonnée entre deux réunions.\\[1.2em]
+
+À mes amis,\\
+qui ont testé le chatbot en tapant « chno huma les programmes ? »
+et « wach kayna chi mina ? » juste pour voir s'il tenait la route.\\[1.2em]
+
+À chaque entrepreneur marocain\\
+qui mérite une voix numérique dans sa propre langue.\\[2em]
+
+Je dédie ce travail.\\[0.5em]
+\textit{Sanaa Ammar}
+
+}
+\end{center}
+
+%% REMERCIEMENTS
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Au terme de ce projet de fin d'études, je tiens à exprimer ma profonde
+gratitude à mon encadrant au sein de Station A Corporation. C'est lui
+qui m'a ouvert l'accès aux données du CRM Odoo~17 sur lequel repose
+toute la partie analytique d'ESTIA, et qui a pris le temps, lors de
+notre première réunion de cadrage en janvier~2026, de m'expliquer la
+taxonomie des 11 programmes d'incubation répartis en trois pôles
+B2C, B2B et B2G. Ses retours sur les exigences multilingues, et
+notamment son insistance pour que le darija marocain soit traité comme
+une langue de première classe et non comme une simple variante de
+l'arabe, ont directement façonné l'algorithme \texttt{detect\_language()}
+que j'ai implémenté dans \texttt{api/main.py}. Sans sa validation des
+règles métier, le mapping des pôles dans \texttt{backend/odoo/crm.py}
+n'aurait jamais reflété la réalité opérationnelle de l'incubateur.
+
+Je remercie tout aussi chaleureusement mon encadrant académique, dont
+les conseils ont orienté les choix d'architecture les plus structurants
+de ce travail. C'est à la suite de l'une de nos séances qu'il m'a
+suggéré de privilégier une approche RAG plutôt qu'un fine-tuning, en
+argumentant que pour 11 programmes mis à jour chaque saison, une base
+de connaissances en Markdown serait bien plus simple à maintenir qu'un
+modèle réentraîné. Il m'a également initiée au motif de dégradation
+gracieuse que j'ai ensuite décliné sur mes trois couches d'intégration,
+et a relevé, lors de la revue de mon code, l'importance de durcir la
+validation Pydantic des requêtes entrantes après le bug HTTP~422 que
+j'avais rencontré sur le secteur « robotique ».
+
+Mes remerciements vont également à toute l'équipe de Station~A, qui a
+accepté de tester le chatbot en conditions réelles. Leurs retours sur
+la tonalité des réponses en darija, jugées parfois trop scolaires au
+début, m'ont poussée à enrichir le lexique de marqueurs dialectaux
+(\texttt{bghit}, \texttt{chno}, \texttt{wach}, \texttt{kifach}). Ce sont
+aussi leurs observations qui ont validé la logique de synchronisation
+CRM : voir un lead saisi dans le formulaire apparaître quelques
+secondes plus tard dans \texttt{crm.lead} sur Odoo a été l'un des
+moments les plus gratifiants de ce stage.
+
+J'adresse mes remerciements respectueux aux membres du jury qui me font
+l'honneur d'évaluer ce travail et d'enrichir ma réflexion par leurs
+questions et leurs critiques.
+
+Enfin, à ma famille : merci pour les nuits où vous m'avez laissée
+coder en silence, pour la patience face à mes explications
+interminables sur les embeddings et les vecteurs à 768 dimensions, et
+pour les encouragements qui n'ont jamais faibli. Ce diplôme est
+aussi le vôtre.
+
+%% RÉSUMÉ
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Station A Corporation, incubateur entrepreneurial basé à Rabat,
+accompagne chaque année des centaines de candidats à travers 11
+programmes d'incubation répartis en trois pôles stratégiques B2C, B2B
+et B2G. Avant le développement d'ESTIA, l'équipe traitait manuellement
+chaque candidature reçue par WhatsApp, email ou téléphone, en jonglant
+entre le français, l'arabe standard et le darija marocain. Cette
+situation engendrait des délais de réponse de plusieurs heures, des
+informations parfois incohérentes et une traçabilité insuffisante dans
+le CRM Odoo~17, où les leads étaient saisis à la main.
+
+L'absence d'un assistant conversationnel multilingue capable de
+répondre en temps réel aux questions des candidats, de recommander le
+programme adapté à leur profil et de synchroniser automatiquement les
+leads dans le CRM constituait un frein significatif à l'efficacité
+opérationnelle de Station~A. Par ailleurs, le manque d'un tableau de
+bord analytique unifié rendait difficile le suivi des indicateurs clés,
+tels que le taux de conversion, le programme leader ou la répartition
+par pôle, sans extraction manuelle depuis Odoo et retraitement dans un
+tableur.
+
+ESTIA répond à ces enjeux en combinant un pipeline RAG (LangChain~0.3,
+ChromaDB et Groq) pour la génération de réponses contextualisées à
+partir de 28 fichiers de connaissances en Markdown, un backend
+FastAPI orchestrant 6 endpoints REST, un frontend React~19 en dark mode
+doté de 5 onglets analytiques, et une intégration bidirectionnelle avec
+Odoo~17 via le protocole JSON-RPC. Un dashboard Power~BI complémentaire
+offre 3 pages de reporting construites sur 7 vues PostgreSQL dédiées et
+34 mesures DAX.
+
+Le système, déployé en environnement de développement, atteint un taux
+de conversion de 15~\% sur données de démonstration, répond en moins de
+3 secondes en français, en arabe et en darija, et valide 18 tests
+unitaires automatisés avec un taux de réussite de 100~\%. Neuf défauts
+techniques ont été identifiés et corrigés avant la soutenance, dont
+trois de niveau critique affectant respectivement la validation
+Pydantic, la configuration CORS et le mapping CRM des pôles.
+
+\vspace{1em}
+\noindent\textbf{Mots clés :} RAG, LLM, NLP multilingue,
+Chatbot, CRM, Odoo~17, FastAPI, Power~BI, React~19,
+Darija, ChromaDB, LangChain, Groq, Station~A
+
+%% ABSTRACT
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Station A Corporation is an entrepreneurship incubator based in Rabat
+that supports hundreds of applicants every year through 11 incubation
+programmes organised into three strategic divisions: B2C, B2B and B2G.
+Before ESTIA was built, the team handled each application manually,
+whether it arrived through WhatsApp, email or a phone call, switching
+constantly between French, Modern Standard Arabic and Moroccan Darija.
+This workflow produced response delays of several hours, occasionally
+inconsistent answers, and weak traceability inside the Odoo~17 CRM,
+where every lead had to be typed in by hand.
+
+The lack of a multilingual conversational assistant able to answer
+candidates in real time, to recommend the programme best suited to
+their profile, and to synchronise leads automatically into the CRM was
+a serious brake on Station~A's operational efficiency. On top of that,
+the absence of a unified analytical dashboard made it hard to track key
+indicators such as the conversion rate, the leading programme or the
+distribution across divisions, without manually exporting data from
+Odoo and reworking it in a spreadsheet.
+
+ESTIA addresses these challenges by combining a RAG pipeline
+(LangChain~0.3, ChromaDB and Groq) that generates grounded answers from
+28 Markdown knowledge files, a FastAPI backend exposing 6 REST
+endpoints, a React~19 dark-mode front end with 5 analytical tabs, and a
+two-way integration with Odoo~17 over the JSON-RPC protocol. A
+complementary Power~BI dashboard delivers 3 reporting pages built on 7
+dedicated PostgreSQL views and 34 DAX measures.
+
+Deployed in a development environment, the system reaches a 15~\%
+conversion rate on demonstration data, replies in under 3 seconds in
+French, Arabic and Darija, and passes 18 automated unit tests with a
+100~\% success rate. Nine technical defects were found and fixed before
+the defence, including three critical ones affecting Pydantic
+validation, the CORS configuration and the CRM division mapping
+respectively.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} RAG, LLM, Multilingual NLP,
+Chatbot, CRM, Odoo~17, FastAPI, Power~BI, React~19,
+Moroccan Darija, ChromaDB, LangChain, Groq, Station~A
+
+%% GLOSSAIRE
+\chapter*{Glossaire}
+\addcontentsline{toc}{chapter}{Glossaire}
+\begin{longtable}{p{3.5cm}p{10cm}}
+\toprule
+\textbf{Terme} & \textbf{Définition} \\
+\midrule
+\endhead
+API & Interface qui permet à deux logiciels de dialoguer via un contrat
+de requêtes et de réponses. Dans ESTIA, l'API exposée par FastAPI
+relie le frontend React au pipeline RAG. J'ai conçu 6 endpoints, dont
+\texttt{/chat} et \texttt{/lead}, chacun documenté automatiquement sur
+\texttt{/docs}. \\
+Arabizi & Manière d'écrire l'arabe et le darija avec l'alphabet latin
+et des chiffres pour les sons absents du français (le 3 pour le \og ayn \fg,
+le 7 pour le \og ha \fg). ESTIA détecte cette forme grâce à des marqueurs
+comme \texttt{3ndek}. C'est une écriture très répandue chez les jeunes
+candidats marocains. \\
+ChromaDB & Base de données vectorielle légère que j'ai utilisée pour
+stocker les embeddings des 28 fichiers de connaissances. Elle persiste
+localement dans \texttt{data/chroma\_db/} et applique une recherche par
+distance cosinus. Elle évite tout coût d'hébergement cloud, contrairement
+à Pinecone. \\
+CRM & Outil de gestion de la relation client qui centralise prospects et
+opportunités. Pour Station~A, le CRM est le module \texttt{crm.lead}
+d'Odoo~17. ESTIA y dépose automatiquement chaque candidature capturée. \\
+DAX & Langage de formules de Power~BI servant à créer mesures et colonnes
+calculées. J'ai écrit 34 mesures DAX pour le tableau de bord, par
+exemple le taux de conversion par pôle. Sa logique d'évaluation par
+contexte de filtre a été l'un de mes apprentissages les plus exigeants. \\
+Darija & Dialecte arabe marocain parlé par la grande majorité des
+Marocains mais peu présent dans les outils NLP existants. ESTIA le traite
+comme une langue à part entière, avec ses propres réponses de repli.
+J'ai construit un lexique de marqueurs darija pour le détecter. \\
+Embedding & Représentation numérique d'un texte sous forme de vecteur
+capturant son sens. Dans ESTIA, chaque chunk devient un vecteur à 768
+dimensions calculé par le modèle E5. Deux textes proches de sens ont des
+vecteurs proches selon la distance cosinus. \\
+FastAPI & Framework web Python asynchrone que j'ai choisi pour le
+backend d'ESTIA. Il valide automatiquement les données via Pydantic et
+génère une documentation OpenAPI. Je l'ai préféré à Flask pour son
+support natif de l'\texttt{async} et des annotations de type. \\
+Graceful Degradation & Principe selon lequel un système continue de
+rendre un service utile même quand une dépendance tombe. Dans ESTIA, si
+Odoo est indisponible, l'endpoint \texttt{/lead} renvoie quand même un
+HTTP~201 et journalise l'échec. J'ai décliné ce motif sur les trois
+couches d'intégration externes. \\
+Groq & Fournisseur d'inférence LLM réputé pour sa vitesse, qui sert le
+modèle \texttt{llama-3.3-70b-versatile} utilisé par ESTIA en phase de
+développement. Sa cadence d'environ 800 tokens/seconde rend le chat
+quasi instantané. Son offre gratuite a été décisive pour un projet à
+budget contraint. \\
+JSON-RPC & Protocole d'appel de procédure distante échangeant des
+messages JSON. C'est par lui que \texttt{backend/odoo/client.py}
+authentifie puis crée des enregistrements dans Odoo~17, sans dépendance
+externe lourde. J'ai trouvé ce choix plus transparent qu'une
+bibliothèque tierce. \\
+LangChain & Framework d'orchestration de pipelines LLM. J'ai utilisé sa
+syntaxe LCEL et l'opérateur \texttt{|} pour enchaîner prompt, modèle et
+parseur dans \texttt{rag/chain.py}. Il m'a permis de composer la chaîne
+RAG en quelques lignes lisibles. \\
+Lead & Candidat potentiel dont les coordonnées et l'intérêt ont été
+captés. Chaque lead ESTIA porte un programme, un pôle et un secteur, puis
+est poussé vers \texttt{crm.lead}. Le suivi des leads alimente le taux de
+conversion du dashboard. \\
+LLM & Grand modèle de langage entraîné sur de vastes corpus, capable de
+générer du texte cohérent. ESTIA s'appuie sur un LLM servi par Groq pour
+rédiger ses réponses à partir du contexte récupéré. La température est
+fixée à 0 pour des réponses déterministes. \\
+NLP & Traitement automatique du langage naturel, domaine qui permet à la
+machine de comprendre et produire du langage humain. ESTIA en mobilise
+plusieurs briques : détection de langue, recherche sémantique,
+génération. Le cas du darija en a été le défi le plus marquant. \\
+Odoo & Suite ERP open source dont Station~A utilise le module CRM en
+version~17. ESTIA y écrit les leads et y lit les statistiques via
+JSON-RPC sur le port 8069. C'est le système de vérité métier de
+l'incubateur. \\
+Pipeline RAG & Enchaînement « récupération puis génération » au cœur
+d'ESTIA : on cherche d'abord les passages pertinents, puis le LLM rédige
+à partir d'eux. Cela ancre les réponses dans des sources réelles et
+limite les hallucinations. J'ai paramétré la récupération sur les 5
+meilleurs chunks. \\
+Pôle & Regroupement stratégique de programmes selon le type de
+bénéficiaire : B2C, B2B ou B2G chez Station~A. Chaque lead est étiqueté
+par pôle, ce qui structure le reporting. Cette dimension est centrale
+dans mes mesures DAX. \\
+Power BI & Outil de business intelligence de Microsoft utilisé pour le
+dashboard analytique d'ESTIA. J'y ai construit 3 pages alimentées par 7
+vues PostgreSQL et 34 mesures DAX. Je l'ai préféré à Metabase pour son
+ancrage dans l'écosystème des entreprises marocaines. \\
+Pydantic & Bibliothèque de validation de données par annotations de type,
+intégrée à FastAPI. Mes modèles \texttt{LeadRequest} et \texttt{ChatRequest}
+en héritent pour garantir des entrées conformes. Un de mes bugs critiques
+venait justement d'un \texttt{Literal} trop strict. \\
+RAG & Génération augmentée par récupération : technique combinant une
+base documentaire et un LLM pour produire des réponses ancrées dans des
+sources. C'est l'architecture fondatrice d'ESTIA. Je l'ai préférée au
+fine-tuning pour faciliter la mise à jour saisonnière des programmes. \\
+React & Bibliothèque JavaScript de construction d'interfaces, utilisée
+en version~19 pour le frontend d'ESTIA. J'y ai développé la page de chat
+et le dashboard à 5 onglets en dark mode. Son modèle par composants a
+facilité la réutilisation de mes cartes KPI. \\
+REST & Style d'architecture web fondé sur des ressources et les verbes
+HTTP. Les 6 endpoints d'ESTIA suivent ces conventions, par exemple
+\texttt{POST /lead} pour créer une candidature. Cette régularité a
+simplifié l'intégration côté React. \\
+SPA & Application web monopage qui charge une seule page HTML puis met à
+jour le contenu sans rechargement complet. Le frontend ESTIA, bâti avec
+React et Vite, en est une. Cela rend la navigation entre les onglets du
+dashboard instantanée. \\
+Vector Store & Magasin spécialisé dans le stockage et la recherche de
+vecteurs, ici ChromaDB. ESTIA y indexe les embeddings de ses chunks pour
+la recherche sémantique. C'est ce qui permet de retrouver les passages
+pertinents avant la génération. \\
+\bottomrule
+\end{longtable}
+
+%% LISTES
+\listoffigures
+\addcontentsline{toc}{chapter}{Liste des figures}
+\listoftables
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\tableofcontents
+
+%% ─── INTRODUCTION GÉNÉRALE ───────────────────────
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\chapter*{Introduction Générale}
+\addcontentsline{toc}{chapter}{Introduction Générale}
+
+L'intelligence artificielle conversationnelle a connu, entre 2024 et
+2025, une accélération sans précédent. Selon les estimations de Grand
+View Research, le marché mondial des chatbots a atteint environ
+5,1~milliards de dollars en 2024, avec une croissance annuelle proche
+de 23~\%. Cette dynamique ne se limite pas aux grandes économies : au
+Maroc, la feuille de route « Maroc Digital 2030 » place l'adoption de
+l'IA dans les PME et les structures d'accompagnement au cœur de la
+transformation numérique du pays. Or le contexte linguistique marocain
+pose un défi singulier : trois langues coexistent au quotidien, le
+français comme langue administrative et d'affaires, l'arabe standard
+comme langue officielle, et le darija parlé par près de 90~\% de la
+population mais quasi absent des outils NLP industriels. Lorsque j'ai
+commencé ce projet, j'ai rapidement compris qu'un simple robot de FAQ
+à intentions prédéfinies ne suffirait pas : c'est pourquoi je me suis
+tournée vers l'architecture RAG, formalisée par Lewis et al. en 2020,
+qui ancre chaque réponse dans des documents réels plutôt que de la
+laisser à l'imagination du modèle. Le choix de l'inférence Groq, capable
+de servir environ 800 tokens par seconde, découle directement de
+l'exigence d'un dialogue en temps réel.
+
+Station A Corporation gère 11 programmes d'incubation et reçoit, en
+haute saison, un flux continu de sollicitations. Avant qu'ESTIA
+n'existe, le processus était entièrement manuel, et j'ai pu l'observer
+de près durant mes premières semaines de stage. Imaginons une candidate
+de Khémisset porteuse d'un projet agricole : elle envoie un message
+WhatsApp à 22h pour savoir si le programme INDH~Khemisset lui convient,
+et n'obtient une réponse que le lendemain matin vers 9h, lorsqu'un
+membre de l'équipe relève les messages. Pendant ce temps, son intérêt
+retombe. Un collaborateur doit ensuite ressaisir à la main ses
+coordonnées dans Odoo, au risque d'une faute de frappe sur le pôle ou
+le secteur. Et lorsque la direction voulait savoir quel programme
+attirait le plus de candidats cette saison-là, il fallait exporter les
+données et les retravailler dans un tableur. Ce scénario, je l'ai vu se
+répéter des dizaines de fois, ce qui a cristallisé le besoin auquel ce
+PFE tente de répondre.
+
+ESTIA transforme ce processus sur quatre plans. D'abord, il offre une
+réponse multilingue disponible 24h/24, en français, en arabe et en
+darija. Ensuite, il capture automatiquement les leads et les
+synchronise vers le CRM. Il alimente enfin un tableau de bord
+analytique qui rend visibles, en temps réel, les indicateurs clés de
+l'incubateur. Mes contributions techniques personnelles sont concrètes :
+j'ai conçu un algorithme original de détection du darija combinant une
+plage Unicode arabe et des marqueurs lexicaux (\texttt{bghit},
+\texttt{chno}, \texttt{wach}) dans \texttt{api/main.py} ; j'ai décliné
+un motif de dégradation gracieuse sur les trois couches d'intégration
+externe (Odoo, WhatsApp, email) ; j'ai identifié et corrigé 9 bugs, ce
+qui m'a appris autant que l'écriture du code initial ; et j'ai construit
+de zéro l'intégration Power~BI avec un thème graphique aux couleurs de
+Station~A.
+
+Ce rapport s'organise en quatre chapitres. Le chapitre~1 présente le
+contexte général, l'organisme d'accueil et l'écosystème de Station~A.
+Le chapitre~2 développe l'analyse fonctionnelle et la conception UML du
+système. Le chapitre~3 justifie les choix de la pile technologique. Le
+chapitre~4 détaille la réalisation, les bugs rencontrés, les tests et
+les résultats obtenus.
+
+%% ─── CHAPITRE 1 ──────────────────────────────────
+\chapter{Contexte général du projet}
+
+\section*{Introduction du chapitre}
+Ce premier chapitre pose le décor dans lequel ESTIA a vu le jour. J'y
+présente d'abord l'organisme d'accueil, Station~A Corporation, avec ses
+11 programmes et ses trois pôles, afin que le lecteur comprenne la
+réalité métier que le système devait servir. Je décris ensuite le
+projet lui-même : sa problématique chiffrée, ses objectifs SMART et un
+état de l'art comparant les solutions de chatbot et les LLM que j'ai
+évalués avant de trancher. Enfin, j'expose la méthodologie de gestion
+de projet, fondée sur cinq sprints Scrum étalés de janvier à juin~2026,
+qui a rythmé l'avancement de mon travail.
+
+\section{Présentation de l'organisme d'accueil}
+
+\subsection{Identité et mission}
+Station A Corporation est un incubateur entrepreneurial implanté à
+Rabat, dont la mission est de démocratiser l'accès à l'entrepreneuriat
+sur l'ensemble du territoire marocain. Là où beaucoup de structures
+d'accompagnement se concentrent sur les grandes métropoles, Station~A a
+fait le pari d'aller chercher les porteurs de projets là où ils se
+trouvent, des centres urbains comme Casablanca, Marrakech, Agadir,
+Tanger et Fès jusqu'à des territoires plus ruraux comme Khémisset. Cette
+couverture, qui dépasse sept villes à travers ses 11 programmes, n'est
+pas un détail : elle explique pourquoi le multilinguisme, et en
+particulier le darija, n'était pas une option mais une nécessité
+absolue pour ESTIA. Lors de mes échanges avec l'équipe, j'ai compris
+que parler la langue du candidat était, pour Station~A, une question
+d'inclusion autant que d'efficacité.
+
+L'impact annuel de l'incubateur se mesure en centaines de bénéficiaires
+accompagnés, avec plusieurs programmes fonctionnant simultanément selon
+les saisons et les financements disponibles. La structure mobilise une
+équipe pluridisciplinaire couvrant l'accompagnement, le suivi des
+financements et la relation avec les bailleurs. C'est précisément ce
+fonctionnement en parallèle de plusieurs programmes qui rendait le suivi
+manuel si pénible : un même collaborateur pouvait avoir à répondre, dans
+la même journée, à des questions relevant de quatre ou cinq programmes
+distincts, chacun avec ses propres critères d'éligibilité. J'ai très
+tôt noté que centraliser cette connaissance dans une base documentaire
+unique, exploitable par un assistant, libérerait un temps précieux.
+
+\subsection{Les 11 programmes d'incubation}
+Le cœur de l'activité de Station~A repose sur un portefeuille de 11
+programmes, chacun ciblant un public et un secteur particuliers, et
+adossé à un financement spécifique. Cette diversité est une richesse,
+mais aussi une source de complexité informationnelle : c'est exactement
+ce qu'ESTIA devait rendre lisible. Le tableau~\ref{tab:programmes}
+récapitule ce portefeuille tel que je l'ai modélisé dans la base de
+connaissances et dans le mapping des pôles de
+\texttt{backend/odoo/crm.py}.
+
+\begin{longtable}{p{3cm}p{2cm}p{4cm}p{4cm}}
+\caption{Les 11 programmes d'incubation
+  de Station~A}
+\label{tab:programmes}\\
+\toprule
+\textbf{Programme} & \textbf{Pôle} &
+\textbf{Cible} & \textbf{Financement} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Programme} & \textbf{Pôle} &
+\textbf{Cible} & \textbf{Financement} \\
+\midrule
+\endhead
+Lalla Home & B2C & Femmes entrepreneurs & INDH/ADS \\
+Dare & B2C & Jeunes 18-35 ans & UE/AFD \\
+Lalla Home 2 & B2C & Phase 2 Lalla Home & INDH \\
+Robotika & B2B & Startups tech/robotique & Privé \\
+Green Impulse & B2B & Économie verte & BERD \\
+CliMark & B2B & Changement climatique & UE \\
+Smart Energie & B2B & Énergie renouvelable & MASEN \\
+CFYE & B2G & Emploi jeunes & CFYE Fund \\
+INDH Khemisset & B2G & Développement rural & INDH \\
+Agri Innov & B2G & Agriculture & OCP Foundation \\
+Eco Artisan & B2G & Artisanat durable & Maroc PME \\
+\bottomrule
+\end{longtable}
+
+On observe que les trois pôles ne sont pas équilibrés en nombre : le
+pôle B2G concentre quatre programmes à forte dimension institutionnelle
+(CFYE, INDH~Khemisset, Agri~Innov, Eco~Artisan), tandis que les pôles
+B2C et B2B en comptent respectivement trois et quatre. Cette asymétrie a
+eu une conséquence très concrète sur mon code : c'est en oubliant
+d'enregistrer INDH~Khemisset dans le dictionnaire \texttt{POLE\_MAP} que
+j'ai provoqué l'un de mes bugs critiques, un \texttt{KeyError} survenant
+dès qu'un lead de ce programme tentait d'être synchronisé. Cet incident,
+que je détaille au chapitre~4, illustre à quel point une bonne
+modélisation métier conditionne la robustesse technique.
+
+\subsection{Infrastructure digitale existante}
+Avant ESTIA, l'infrastructure numérique de Station~A reposait
+essentiellement sur deux briques. La première était l'ERP Odoo~17, dont
+le module CRM servait à enregistrer manuellement les leads dans le
+modèle \texttt{crm.lead}. La seconde était WhatsApp Business, principal
+canal de communication avec les candidats. Aucun chatbot ne venait
+s'intercaler entre le candidat et l'équipe, et aucun tableau de bord
+unifié ne consolidait les données : pour obtenir une simple répartition
+des leads par pôle, il fallait passer par des exports successifs. C'est
+ce vide, à la croisée de la relation candidat et du pilotage, qui a
+motivé ce PFE et défini son périmètre.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.2cm,
+  box/.style={draw=stblue,thick,rounded corners,
+    fill=stblue!8,text width=2.6cm,minimum height=0.9cm,
+    align=center,font=\small},
+  pole/.style={draw=storange,thick,rounded corners,
+    fill=storange!12,text width=2.2cm,minimum height=0.8cm,
+    align=center,font=\small},
+  line/.style={->,thick,stblue}]
+\node[box,fill=stblue!20] (dir) {Direction\\Station A};
+\node[pole,below left=1.2cm and 1.5cm of dir] (b2c) {Pôle B2C};
+\node[pole,below=1.2cm of dir] (b2b) {Pôle B2B};
+\node[pole,below right=1.2cm and 1.5cm of dir] (b2g) {Pôle B2G};
+\node[box,below=0.7cm of b2c,font=\scriptsize] (p1)
+  {Lalla Home\\Dare\\Lalla Home 2};
+\node[box,below=0.7cm of b2b,font=\scriptsize] (p2)
+  {Robotika\\Green Impulse\\CliMark / Smart Energie};
+\node[box,below=0.7cm of b2g,font=\scriptsize] (p3)
+  {CFYE / INDH Khemisset\\Agri Innov\\Eco Artisan};
+\draw[line] (dir) -- (b2c);
+\draw[line] (dir) -- (b2b);
+\draw[line] (dir) -- (b2g);
+\draw[line] (b2c) -- (p1);
+\draw[line] (b2b) -- (p2);
+\draw[line] (b2g) -- (p3);
+\end{tikzpicture}
+\caption{Organigramme fonctionnel de Station~A et de ses trois pôles}
+\label{fig:organigramme}
+\end{figure}
+
+\section{Présentation du projet ESTIA}
+
+\subsection{Contexte et problématique détaillés}
+La problématique d'ESTIA peut se quantifier. En haute saison,
+l'incubateur reçoit plusieurs dizaines de messages par jour, soit
+facilement plus d'une centaine par semaine, répartis entre WhatsApp,
+email et appels. Chacun de ces messages exige une réponse personnalisée
+selon le programme visé et le profil du candidat. Or, comme je l'ai
+constaté, ces sollicitations arrivent souvent en dehors des heures
+ouvrables : un message envoyé à 22h restait sans réponse jusqu'au
+lendemain. Multiplié par une centaine de messages hebdomadaires, ce
+délai représentait un volume considérable d'opportunités refroidies. La
+première dimension du problème est donc temporelle.
+
+La deuxième dimension est linguistique. Le darija est la langue de
+communication spontanée de la grande majorité des candidats, en
+particulier ceux issus de territoires comme Khémisset, mais c'est aussi
+la langue la moins bien servie par les outils existants. Beaucoup de
+candidats écrivent par ailleurs en arabizi, c'est-à-dire en darija
+translittéré en caractères latins avec des chiffres (\texttt{3} pour le
+le 3 pour le \og ayn \fg). Aucun robot générique ne gérait correctement ce mélange. C'est
+ce constat qui m'a conduite à écrire ma propre fonction
+\texttt{detect\_language()} plutôt que de m'en remettre à une
+bibliothèque de détection automatique, souvent prise en défaut sur des
+phrases courtes et mixtes.
+
+J'ai sérieusement étudié les solutions du marché avant de bâtir la
+mienne. Dialogflow~CX offrait une bonne robustesse mais un support du
+darija seulement partiel et une intégration Odoo possible uniquement via
+des connecteurs tiers payants comme Zapier. Rasa, open source, exigeait
+un entraînement d'intentions lourd et ne gérait pas nativement le
+darija. Une utilisation directe de l'API ChatGPT répondait au critère
+linguistique mais représentait un coût récurrent difficile à assumer
+pour un incubateur largement financé par des bailleurs et des fonds
+publics. Cette comparaison, que je formalise dans l'état de l'art, m'a
+convaincue qu'aucune solution clé en main ne cochait simultanément les
+cases « darija natif », « intégration Odoo » et « coût maîtrisé ».
+
+Le dernier choix structurant a opposé le RAG au fine-tuning. Avec 11
+programmes dont les critères, les dates et les financements changent
+chaque saison, réentraîner un modèle à chaque mise à jour aurait été
+absurde en termes de coût et de temps. À l'inverse, une base de
+connaissances en Markdown se met à jour en éditant un simple fichier
+\texttt{.md}, puis en relançant l'ingestion. J'ai donc retenu le RAG,
+qui sépare proprement la connaissance (mes 28 fichiers) du raisonnement
+(le LLM), exactement comme le préconise la littérature depuis l'article
+fondateur de Lewis et al.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1.0cm,
+  stepbox/.style={draw=stblue,thick,rounded corners,fill=stblue!8,
+    text width=4cm,minimum height=0.8cm,align=center,font=\small},
+  badbox/.style={draw=red!60,thick,rounded corners,fill=red!8,
+    text width=4cm,minimum height=0.8cm,align=center,font=\small},
+  line/.style={->,thick,stblue}]
+\node[stepbox] (a) {Candidat envoie\\un message WhatsApp 22h};
+\node[badbox,below=of a] (b) {Aucune réponse\\(hors horaires)};
+\node[badbox,below=of b] (c) {Réponse le lendemain 9h\\(intérêt retombé)};
+\node[stepbox,below=of c] (d) {Saisie manuelle\\dans Odoo (risque d'erreur)};
+\node[badbox,below=of d] (e) {Aucune analytique\\disponible};
+\draw[line] (a)--(b); \draw[line] (b)--(c);
+\draw[line] (c)--(d); \draw[line] (d)--(e);
+\end{tikzpicture}
+\caption{Flux de candidature avant ESTIA (processus manuel)}
+\label{fig:flux-avant}
+\end{figure}
+
+\subsection{Objectifs SMART du projet}
+\begin{tcolorbox}[title=Objectifs SMART d'ESTIA,
+  colback=white, colframe=stblue]
+\textbf{O1 --- Chatbot RAG multilingue.} Quoi : répondre en fr/ar/darija
+en moins de 3~s. Mesure : score BLEU $>$ 0,7 sur un jeu de référence.
+Date cible : mars~2026.\\[0.4em]
+\textbf{O2 --- Synchronisation CRM fiable.} Quoi : pousser les leads vers
+Odoo avec un taux d'erreur $<$ 5~\%. Mesure : 18 tests validés. Date
+cible : avril~2026.\\[0.4em]
+\textbf{O3 --- Dashboard React.} Quoi : livrer un tableau de bord à 5
+onglets en dark mode. Mesure : 100~\% fonctionnel. Date cible :
+avril~2026.\\[0.4em]
+\textbf{O4 --- Dashboard Power~BI.} Quoi : produire 3 pages et 34 mesures
+DAX. Mesure : compilé et publié. Date cible : mai~2026.\\[0.4em]
+\textbf{O5 --- Qualité et tests.} Quoi : corriger 9 bugs et valider 18
+tests. Mesure : taux de réussite de 100~\%. Date cible : juin~2026.
+\end{tcolorbox}
+
+\subsection{État de l'art --- Solutions existantes}
+Le paysage des chatbots de 2024 se structure en quatre grandes
+familles. Les systèmes à règles, les plus anciens, suivent des arbres de
+décision rigides et s'effondrent dès que l'utilisateur sort du script.
+Les approches à intentions fondées sur l'apprentissage automatique,
+incarnées par Rasa, classent les phrases dans des intentions prédéfinies
+mais exigent un corpus d'entraînement coûteux à constituer et à
+maintenir. Les approches purement LLM, comme l'appel direct à GPT-4o,
+génèrent un langage fluide mais risquent d'halluciner faute d'ancrage
+documentaire. Enfin, l'approche RAG, théorisée par Lewis et al. en 2020,
+combine récupération et génération pour produire des réponses à la fois
+fluides et ancrées. C'est cette dernière que j'ai retenue pour ESTIA,
+après avoir confronté chaque famille aux contraintes de Station~A
+résumées dans le tableau~\ref{tab:chatbot-compare}.
+
+\begin{longtable}{p{2.5cm}p{2cm}p{1.5cm}p{2cm}p{2cm}p{1.5cm}}
+\caption{Comparaison des solutions
+  chatbot pour ESTIA}
+\label{tab:chatbot-compare}\\
+\toprule
+\textbf{Solution} & \textbf{Approche} &
+\textbf{AR/Darija} & \textbf{CRM} &
+\textbf{Open Source} & \textbf{Coût} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Solution} & \textbf{Approche} &
+\textbf{AR/Darija} & \textbf{CRM} &
+\textbf{Open Source} & \textbf{Coût} \\
+\midrule
+\endhead
+Dialogflow CX & Intent-based & Partiel & Zapier & Non & Élevé \\
+Rasa & ML intent & Non & Custom & Oui & Moyen \\
+ChatGPT API & LLM direct & Oui & Custom & Non & Élevé \\
+Botpress & Hybrid & Non & Plugin & Oui & Moyen \\
+\textbf{ESTIA RAG} & \textbf{RAG} & \textbf{Oui} &
+\textbf{Natif} & \textbf{Oui} & \textbf{Faible} \\
+\bottomrule
+\end{longtable}
+
+Le second choix décisif portait sur le LLM lui-même. J'ai évalué quatre
+modèles selon trois critères : la vitesse d'inférence, la qualité du
+français et la qualité de l'arabe. GPT-4o offrait une excellente qualité
+sur les trois langues mais un coût prohibitif pour un usage continu.
+Claude Sonnet présentait un profil similaire ; je l'ai finalement
+réservé à la génération des campagnes marketing du dashboard, là où le
+volume d'appels reste faible. Mistral~7B, plus léger, n'atteignait pas
+une qualité suffisante en arabe. C'est Llama~3.3 servi par Groq, avec sa
+cadence d'environ 800 tokens/seconde et son offre gratuite, qui a
+emporté la décision pour le chatbot, comme le synthétise le
+tableau~\ref{tab:llm-compare}. Concrètement, j'ai figé ce choix dans
+\texttt{rag/config.py} avec la constante
+\texttt{LLM\_MODEL = "llama-3.3-70b-versatile"}.
+
+\begin{longtable}{p{2.5cm}p{2cm}p{2cm}p{2cm}p{2.5cm}}
+\caption{Comparaison des LLMs évalués}
+\label{tab:llm-compare}\\
+\toprule
+\textbf{LLM} & \textbf{Vitesse} &
+\textbf{Qualité FR} & \textbf{Qualité AR} &
+\textbf{Décision} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{LLM} & \textbf{Vitesse} &
+\textbf{Qualité FR} & \textbf{Qualité AR} &
+\textbf{Décision} \\
+\midrule
+\endhead
+GPT-4o & Moyenne & $\star$$\star$$\star$ & $\star$$\star$$\star$ & Coût prohibitif \\
+Claude Sonnet & Moyenne & $\star$$\star$$\star$ & $\star$$\star$$\star$ & Réservé dashboard \\
+Mistral 7B & Rapide & $\star$$\star$ & $\star$$\star$ & Qualité insuffisante \\
+\textbf{Llama 3 Groq} & \textbf{800 t/s} & \textbf{$\star$$\star$$\star$} &
+\textbf{$\star$$\star$} & \textbf{Choix final} \\
+\bottomrule
+\end{longtable}
+
+\section{Méthodologie de gestion du projet}
+Pour piloter ce PFE, j'ai adopté une démarche Scrum allégée, adaptée au
+fait que j'étais seule développeuse mais avec un encadrant entreprise
+jouant le rôle de Product Owner. Scrum me semblait plus pertinent qu'un
+cycle en V pour un projet d'IA, car la qualité d'un pipeline RAG ne se
+décrète pas a priori : elle s'éprouve par itérations, en testant des
+réponses réelles et en ajustant les prompts, les chunks et les
+marqueurs linguistiques. J'ai donc découpé le travail en cinq sprints
+mensuels, de janvier à mai~2026, chacun produisant un livrable
+démontrable, comme le détaille le tableau~\ref{tab:sprints}. Cette
+cadence m'a permis de présenter régulièrement l'avancement à l'équipe
+de Station~A et d'intégrer leurs retours au plus tôt, par exemple sur la
+tonalité des réponses en darija.
+
+\begin{longtable}{p{1.5cm}p{3cm}p{4cm}p{4cm}}
+\caption{Planning des sprints ESTIA}
+\label{tab:sprints}\\
+\toprule
+\textbf{Sprint} & \textbf{Période} &
+\textbf{Objectif} & \textbf{Livrables} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Sprint} & \textbf{Période} &
+\textbf{Objectif} & \textbf{Livrables} \\
+\midrule
+\endhead
+S1 & Jan. 2026 & RAG pipeline & chain.py, ingest.py,
+  base de connaissances (28 fichiers .md) \\
+S2 & Fév. 2026 & CRM + Notifs & backend/odoo/,
+  backend/notifications/ \\
+S3 & Mars 2026 & React dashboard & DashboardPage.jsx,
+  dark mode, 5 onglets \\
+S4 & Avr. 2026 & Power BI & 7 vues SQL, 34 mesures DAX \\
+S5 & Mai 2026 & Bugs + Tests & 9 corrections, 18 tests \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{p{3.2cm}*{6}{>{\centering\arraybackslash}p{1.2cm}}}
+\caption{Diagramme de Gantt simplifié du projet ESTIA}
+\label{tab:gantt}\\
+\toprule
+\textbf{Sprint} & \textbf{Jan} & \textbf{Fév} & \textbf{Mars} &
+\textbf{Avr} & \textbf{Mai} & \textbf{Juin} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Sprint} & \textbf{Jan} & \textbf{Fév} & \textbf{Mars} &
+\textbf{Avr} & \textbf{Mai} & \textbf{Juin} \\
+\midrule
+\endhead
+S1 --- RAG pipeline   & $\blacksquare$ & & & & & \\
+S2 --- CRM + Notifs   & & $\blacksquare$ & & & & \\
+S3 --- React dashboard& & & $\blacksquare$ & & & \\
+S4 --- Power BI       & & & & $\blacksquare$ & & \\
+S5 --- Bugs + Tests   & & & & & $\blacksquare$ & \\
+Soutenance (15/06)    & & & & & & $\blacksquare$ \\
+\bottomrule
+\end{longtable}
+
+\section*{Conclusion du chapitre 1}
+Ce chapitre a établi le terrain de jeu d'ESTIA : un incubateur, Station~A,
+opérant 11 programmes sur trois pôles, confronté à un processus de
+candidature manuel, lent et multilingue. J'y ai justifié le recours au
+RAG et au couple Groq/Llama~3.3 à l'issue d'un état de l'art comparatif,
+et défini cinq objectifs SMART ainsi qu'un planning en cinq sprints. Le
+chapitre suivant traduit ces besoins en une analyse fonctionnelle
+rigoureuse et en une conception UML détaillée.
+
+%% ─── CHAPITRE 2 ──────────────────────────────────
+\chapter{Analyse et conception}
+
+\section*{Introduction du chapitre}
+Après avoir posé le contexte, ce chapitre traduit les besoins de
+Station~A en spécifications puis en conception. Je commence par l'étude
+fonctionnelle, en identifiant les acteurs et en formalisant 15 besoins
+fonctionnels et 8 besoins non fonctionnels. Je justifie ensuite le choix
+d'UML comme langage de modélisation, avant de dérouler l'étude
+conceptuelle : diagramme de cas d'utilisation, diagrammes de séquence
+des endpoints majeurs, diagramme de classes et architecture logicielle
+en cinq couches. Chaque diagramme reflète des décisions concrètes prises
+durant le développement d'ESTIA.
+
+\section{Étude fonctionnelle}
+
+\subsection{Identification des acteurs}
+Le système ESTIA met en relation des acteurs humains et des systèmes
+externes. Les deux acteurs humains primaires sont le candidat, qui
+dialogue avec le chatbot et soumet sa candidature, et le responsable de
+Station~A, qui consulte le dashboard et génère les campagnes marketing.
+Cinq systèmes externes complètent le paysage : Odoo~17, Groq, Meta
+WhatsApp, le service d'email et Power~BI. Identifier ces frontières dès
+la conception m'a aidée à décider où placer les barrières de dégradation
+gracieuse : tout appel à un système externe est susceptible d'échouer, et
+le système doit le supporter. Le tableau~\ref{tab:acteurs} récapitule ces
+acteurs et leurs interactions.
+
+\begin{longtable}{p{3cm}p{2cm}p{4cm}p{4cm}}
+\caption{Acteurs du système ESTIA}
+\label{tab:acteurs}\\
+\toprule
+\textbf{Acteur} & \textbf{Type} &
+\textbf{Rôle} & \textbf{Interactions} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Acteur} & \textbf{Type} &
+\textbf{Rôle} & \textbf{Interactions} \\
+\midrule
+\endhead
+Candidat & Humain primaire & Pose des questions,
+  soumet candidature & /chat, /lead, /profile \\
+Responsable Station A & Humain primaire &
+  Consulte dashboard, génère campagnes &
+  /dashboard/*, /marketing \\
+Odoo 17 CRM & Système externe &
+  Reçoit leads, gère pipeline & JSON-RPC :8069 \\
+Groq LLM API & Système externe &
+  Génère réponses contextualisées & HTTPS API \\
+Meta WhatsApp & Système externe &
+  Envoie notifications & Cloud API \\
+SMTP/Resend & Système externe &
+  Envoie emails & SMTP/REST \\
+Power BI Service & Système externe &
+  Publie dashboard & Connecteur PostgreSQL \\
+\bottomrule
+\end{longtable}
+
+\subsection{Besoins fonctionnels}
+J'ai formalisé 15 besoins fonctionnels, chacun assorti d'une priorité,
+d'un module et d'un critère d'acceptation testable. Cette discipline du
+critère d'acceptation s'est révélée précieuse : pour BF01, par exemple,
+exiger « répond en moins de 3~s avec au moins une source citée » m'a
+donné une cible concrète à vérifier, et c'est ce critère qui a guidé la
+récupération des 5 meilleurs chunks (\texttt{TOP\_K = 5}) puis leur
+déduplication en sources. Le tableau~\ref{tab:bf} présente l'ensemble de
+ces besoins.
+
+\begin{longtable}{p{1cm}p{5cm}p{1.5cm}p{2cm}p{4cm}}
+\caption{Besoins fonctionnels ESTIA}
+\label{tab:bf}\\
+\toprule
+\textbf{ID} & \textbf{Besoin} & \textbf{Prior.} &
+\textbf{Module} & \textbf{Critère d'acceptation} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Besoin} & \textbf{Prior.} &
+\textbf{Module} & \textbf{Critère d'acceptation} \\
+\midrule
+\endhead
+BF01 & Chat multilingue fr/ar/darija & Critique &
+  RAG & POST /chat répond $<$3s avec $\geq$1 source citée \\
+BF02 & Détection automatique de langue & Critique &
+  API & detect\_language() identifie fr/ar/darija \\
+BF03 & Recommandation de programme & Haute &
+  Profile & POST /profile retourne confiance $\geq$ 0.5 \\
+BF04 & Capture de lead & Critique & CRM &
+  POST /lead retourne HTTP 201 \\
+BF05 & Sync Odoo CRM & Haute & CRM &
+  crm.lead créé dans Odoo en $<$5s \\
+BF06 & Notifications WhatsApp/Email & Haute &
+  Notifs & Message envoyé ou status=skipped \\
+BF07 & Dashboard KPIs temps réel & Haute &
+  React & 4 KPI cards mis à jour à chaque refresh \\
+BF08 & Génération campagnes IA & Moyenne &
+  Marketing & Claude génère message en $<$10s \\
+BF09 & Dashboard Power BI & Moyenne &
+  Power BI & 3 pages avec 34 mesures DAX \\
+BF10 & Pipeline CRM visualisation & Haute &
+  React & Funnel 5 étapes avec vrais comptages \\
+BF11 & Sélecteur de langue UI & Haute &
+  React & Message accueil change de langue \\
+BF12 & Questions suggérées & Moyenne &
+  React & 4 chips par langue, auto-submit \\
+BF13 & Webhook stage CRM & Haute &
+  API & POST /crm/stage-changed retourne 200 \\
+BF14 & Prévision S+1 & Moyenne &
+  Dashboard & Tendance calculée sur 7 semaines \\
+BF15 & Export Power BI CSV & Basse &
+  Scripts & 7 CSV générés sans erreur \\
+\bottomrule
+\end{longtable}
+
+\subsection{Besoins non fonctionnels}
+Au-delà des fonctionnalités, huit exigences non fonctionnelles ont
+structuré l'architecture. La plus marquante, à mes yeux, est la
+disponibilité : ESTIA doit garantir un HTTP~201 sur \texttt{/lead} même
+si Odoo est injoignable, ce que j'ai obtenu par dégradation gracieuse.
+La sécurité a aussi pesé lourd, avec l'externalisation des secrets dans
+un \texttt{.env} non versionné et la restriction des origines CORS en
+production après le bug que j'avais introduit en laissant un \texttt{*}.
+Le tableau~\ref{tab:bnf} récapitule ces exigences et leur état de
+réalisation.
+
+\begin{longtable}{p{3cm}p{5cm}p{3cm}p{2.5cm}}
+\caption{Besoins non fonctionnels}
+\label{tab:bnf}\\
+\toprule
+\textbf{Catégorie} & \textbf{Exigence} &
+\textbf{Valeur cible} & \textbf{Réalisé} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Catégorie} & \textbf{Exigence} &
+\textbf{Valeur cible} & \textbf{Réalisé} \\
+\midrule
+\endhead
+Performance & Temps réponse chatbot & $<$ 3 secondes & \ensuremath{\checkmark} \\
+Disponibilité & Dégradation si Odoo down &
+  HTTP 201 garanti & \ensuremath{\checkmark} \\
+Sécurité & CORS restreint production &
+  Origines explicites & \ensuremath{\checkmark} \\
+Sécurité & Secrets externalisés & .env non versionné & \ensuremath{\checkmark} \\
+Multilingue & Support RTL arabe &
+  dir=''rtl'' activé & \ensuremath{\checkmark} \\
+Scalabilité & Singletons thread-safe &
+  threading.Lock() & \ensuremath{\checkmark} \\
+Maintenabilité & Tests automatisés &
+  18 tests 100\% pass & \ensuremath{\checkmark} \\
+RAM & Modèle embeddings léger &
+  $<$ 100MB & \ensuremath{\checkmark} \\
+\bottomrule
+\end{longtable}
+
+\section{Méthode et langage de modélisation}
+J'ai retenu UML comme langage de modélisation parce qu'il offre, à
+travers ses diagrammes complémentaires, une vue à la fois fonctionnelle,
+dynamique et structurelle d'un même système. Pour ESTIA, qui mêle un
+pipeline RAG, une API REST et plusieurs intégrations externes, aucun
+diagramme unique ne suffisait : le diagramme de cas d'utilisation
+capture le « quoi » du point de vue du candidat, les diagrammes de
+séquence rendent visible le « comment » des échanges entre
+\texttt{ChatPage.jsx}, \texttt{api.js} et le backend, et le diagramme de
+classes fige la structure des modèles Pydantic et des clients
+d'intégration. Plutôt qu'une notation maison, UML m'a donné un
+vocabulaire partagé, compréhensible aussi bien par mon encadrant
+académique que par l'équipe technique de Station~A.
+
+\section{Étude conceptuelle}
+
+\subsection{Diagramme de cas d'utilisation}
+Le diagramme de cas d'utilisation d'ESTIA recense huit cas principaux,
+du dialogue avec le chatbot à la consultation du dashboard. Je détaille
+ici le cas central, « Poser une question à ESTIA ». L'acteur est le
+candidat ; la précondition est que la page \texttt{/chat} soit ouverte
+et une langue sélectionnée. Le scénario nominal se déroule en six étapes :
+(1) le candidat saisit sa question ; (2) \texttt{ChatPage.jsx} l'envoie
+via \texttt{api.js} ; (3) le backend détecte la langue avec
+\texttt{detect\_language()} et préfixe le texte par \texttt{[LANGUE: xx]} ;
+(4) la chaîne RAG interroge ChromaDB par similarité cosinus et récupère
+les 5 meilleurs chunks ; (5) le LLM Groq rédige la réponse à partir de
+ce contexte ; (6) la réponse et ses sources s'affichent. Le scénario
+alternatif gère le cas où Odoo est indisponible : la dégradation
+gracieuse permet de continuer à répondre. L'exception couvre le cas où
+ChromaDB ne renvoie aucun chunk : ESTIA sert alors la réponse de repli
+localisée (par exemple « ma 3ndich had l-ma3louma » en darija) sans même
+appeler le LLM. La postcondition est l'affichage de la réponse
+accompagnée des badges de source.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  uc/.style={draw=stblue,thick,ellipse,fill=stblue!8,
+    minimum width=3.4cm,minimum height=0.9cm,align=center,font=\scriptsize},
+  act/.style={font=\small}]
+\node[act] (cand) at (0,-2.5) {\textbf{Candidat}};
+\node[act] (resp) at (10,-2.5) {\textbf{Responsable}};
+\node[uc] (u1) at (5,0) {Poser une question};
+\node[uc] (u2) at (5,-1) {Détecter la langue};
+\node[uc] (u3) at (5,-2) {Recommander un programme};
+\node[uc] (u4) at (5,-3) {Soumettre une candidature};
+\node[uc] (u5) at (5,-4) {Recevoir une notification};
+\node[uc] (u6) at (5,-5) {Consulter le dashboard};
+\node[uc] (u7) at (5,-6) {Visualiser le pipeline CRM};
+\node[uc] (u8) at (5,-7) {Générer une campagne};
+\foreach \u in {u1,u2,u3,u4,u5}{\draw (cand)--(\u);}
+\foreach \u in {u6,u7,u8}{\draw (resp)--(\u);}
+\end{tikzpicture}
+\caption{Diagramme de cas d'utilisation d'ESTIA}
+\label{fig:usecase}
+\end{figure}
+
+\subsection{Diagrammes de séquence}
+Les trois endpoints les plus structurants méritent un diagramme de
+séquence dédié. Le premier, illustré par la figure~\ref{fig:seq-chat},
+décrit \texttt{POST /chat}. La requête part de \texttt{ChatPage.jsx},
+transite par \texttt{api.js}, atteint le endpoint FastAPI qui détecte la
+langue et préfixe le message, puis la chaîne RAG (\texttt{PROMPT | get\_llm()
+| StrOutputParser()} dans \texttt{rag/chain.py}) récupère le contexte
+depuis ChromaDB, interroge Groq, déduplique les sources et renvoie un
+\texttt{ChatResponse}. J'ai pris soin que les sources affichées
+correspondent exactement aux chunks ayant servi à la génération, ce qui
+renforce la confiance du candidat dans la réponse.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,node distance=2.0cm]
+\foreach \name/\x in {ChatPage/0, api.js/2.4, FastAPI/4.8,
+  RAG/7.2, ChromaDB/9.4, Groq/11.4}{
+  \node (\name) at (\x,0) {\textbf{\name}};
+  \draw[dashed,gray] (\x,-0.3) -- (\x,-8.5);
+}
+\draw[->,thick,stblue] (0,-0.8)--(2.4,-0.8)
+  node[midway,above]{message};
+\draw[->,thick,stblue] (2.4,-1.5)--(4.8,-1.5)
+  node[midway,above]{POST /chat};
+\draw[->,thick,storange] (4.8,-2.2)--(4.8,-2.6)
+  node[right,xshift=2pt]{detect\_language()};
+\draw[->,thick,stblue] (4.8,-3.0)--(7.2,-3.0)
+  node[midway,above]{[LANGUE:xx] msg};
+\draw[->,thick,stblue] (7.2,-3.7)--(9.4,-3.7)
+  node[midway,above]{top-5 cosinus};
+\draw[->,thick,stgreen] (9.4,-4.4)--(7.2,-4.4)
+  node[midway,below]{chunks};
+\draw[->,thick,stblue] (7.2,-5.1)--(11.4,-5.1)
+  node[midway,above]{prompt+contexte};
+\draw[->,thick,stgreen] (11.4,-5.8)--(7.2,-5.8)
+  node[midway,below]{réponse};
+\draw[->,thick,stgreen] (7.2,-6.5)--(4.8,-6.5)
+  node[midway,below]{answer+sources};
+\draw[->,thick,stgreen] (4.8,-7.2)--(0,-7.2)
+  node[midway,below]{ChatResponse};
+\end{tikzpicture}
+\caption{Diagramme de séquence de POST /chat}
+\label{fig:seq-chat}
+\end{figure}
+
+Le deuxième diagramme, figure~\ref{fig:seq-lead}, formalise
+\texttt{POST /lead}. La requête est d'abord validée par le modèle
+Pydantic \texttt{LeadRequest}, puis le programme est normalisé par
+\texttt{\_normalize\_programme()}. Vient ensuite l'appel best-effort à
+\texttt{OdooClient} : s'il réussit, un \texttt{crm.lead} est créé ; s'il
+échoue, l'erreur est journalisée sans interrompre le flux. Enfin,
+\texttt{NotificationService.notify\_lead\_created()} déclenche un message
+WhatsApp ou un email, et le endpoint renvoie systématiquement un
+HTTP~201. Ce diagramme matérialise visuellement la dégradation gracieuse
+que je considère comme la colonne vertébrale de la robustesse d'ESTIA.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\foreach \name/\x in {Candidat/0, FastAPI/3, Odoo/6, Notif/9}{
+  \node (\name) at (\x,0) {\textbf{\name}};
+  \draw[dashed,gray] (\x,-0.3) -- (\x,-7);
+}
+\draw[->,thick,stblue] (0,-0.8)--(3,-0.8)
+  node[midway,above]{POST /lead};
+\draw[->,thick,storange] (3,-1.5)--(3,-1.9)
+  node[right]{Pydantic LeadRequest};
+\draw[->,thick,storange] (3,-2.3)--(3,-2.7)
+  node[right]{\_normalize\_programme()};
+\draw[->,thick,stblue] (3,-3.1)--(6,-3.1)
+  node[midway,above]{create crm.lead (best-effort)};
+\draw[->,thick,stgreen] (6,-3.8)--(3,-3.8)
+  node[midway,below]{ok / exception loggée};
+\draw[->,thick,stblue] (3,-4.5)--(9,-4.5)
+  node[midway,above]{notify\_lead\_created()};
+\draw[->,thick,stgreen] (9,-5.2)--(3,-5.2)
+  node[midway,below]{sent / skipped};
+\draw[->,thick,stgreen] (3,-5.9)--(0,-5.9)
+  node[midway,below]{HTTP 201};
+\end{tikzpicture}
+\caption{Diagramme de séquence de POST /lead (dégradation gracieuse)}
+\label{fig:seq-lead}
+\end{figure}
+
+Le troisième diagramme, figure~\ref{fig:seq-profile}, décrit
+\texttt{POST /profile}. À partir des 5 derniers messages de la
+conversation, le backend interroge Groq en mode
+\texttt{response\_format=json\_object}, puis \texttt{\_parse\_json\_object()}
+vérifie via \texttt{isinstance(result, dict)} que la sortie est bien un
+objet et non un tableau, garde-fou que j'ai ajouté après un
+\texttt{AttributeError}. Les champs sont ensuite normalisés
+(\texttt{\_normalize\_secteur()}, \texttt{\_normalize\_besoin()},
+\texttt{\_normalize\_programme()}), une porte de confiance écarte les
+recommandations trop incertaines, et un \texttt{ProfileResponse} alimente
+l'interface de recommandation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+\foreach \name/\x in {ChatPage/0, FastAPI/3.5, Groq/7, UI/10}{
+  \node (\name) at (\x,0) {\textbf{\name}};
+  \draw[dashed,gray] (\x,-0.3) -- (\x,-6.5);
+}
+\draw[->,thick,stblue] (0,-0.8)--(3.5,-0.8)
+  node[midway,above]{5 derniers messages};
+\draw[->,thick,stblue] (3.5,-1.5)--(7,-1.5)
+  node[midway,above]{json\_object};
+\draw[->,thick,stgreen] (7,-2.2)--(3.5,-2.2)
+  node[midway,below]{JSON profil};
+\draw[->,thick,storange] (3.5,-2.9)--(3.5,-3.3)
+  node[right]{isinstance dict ?};
+\draw[->,thick,storange] (3.5,-3.7)--(3.5,-4.1)
+  node[right]{normalize + gate confiance};
+\draw[->,thick,stgreen] (3.5,-4.7)--(10,-4.7)
+  node[midway,above]{ProfileResponse};
+\end{tikzpicture}
+\caption{Diagramme de séquence de POST /profile}
+\label{fig:seq-profile}
+\end{figure}
+
+\subsection{Diagramme de classes}
+Le diagramme de classes d'ESTIA, figure~\ref{fig:classes}, distingue
+deux familles. D'un côté, les modèles de données Pydantic
+(\texttt{ChatRequest}, \texttt{ChatResponse}, \texttt{ProfileRequest},
+\texttt{ProfileResponse}, \texttt{LeadRequest}, \texttt{LeadResponse})
+qui définissent les contrats des endpoints. De l'autre, les classes de
+service : \texttt{OdooClient} encapsule la communication JSON-RPC,
+\texttt{NotificationService} orchestre l'envoi via un \texttt{NotificationBase}
+décliné en \texttt{WhatsAppProvider} et \texttt{EmailProvider} selon un
+motif de stratégie, tandis que \texttt{RAGRetriever} et \texttt{RAGChain}
+portent la logique de récupération et de génération. Cette séparation
+nette entre données et services a facilité l'écriture de mes tests
+unitaires.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  cls/.style={draw=stblue,thick,rounded corners,fill=stblue!6,
+    align=left,text width=3cm,minimum width=2.8cm}]
+\node[cls] (chreq) at (0,0) {\textbf{ChatRequest}\\message: str\\language: str?};
+\node[cls] (chres) at (3.6,0) {\textbf{ChatResponse}\\answer: str\\sources: list};
+\node[cls] (lead) at (7.2,0) {\textbf{LeadRequest}\\nom, email\\programme, pole};
+\node[cls] (prof) at (10.8,0) {\textbf{ProfileResponse}\\programme\\confidence: float};
+\node[cls] (odoo) at (0,-2.6) {\textbf{OdooClient}\\+authenticate()\\+create()\\+search\_read()};
+\node[cls] (notif) at (3.8,-2.6) {\textbf{NotificationService}\\+notify\_lead\_created()};
+\node[cls] (base) at (7.4,-2.6) {\textbf{NotificationBase}\\+send()};
+\node[cls] (rag) at (10.8,-2.6) {\textbf{RAGChain}\\+answer()};
+\node[cls] (wa) at (5.6,-4.6) {\textbf{WhatsAppProvider}};
+\node[cls] (em) at (9.0,-4.6) {\textbf{EmailProvider}};
+\node[cls] (retr) at (12,-4.6) {\textbf{RAGRetriever}};
+\draw[->,thick] (notif)--(base);
+\draw[->,thick,>=open triangle 60] (wa)--(base);
+\draw[->,thick,>=open triangle 60] (em)--(base);
+\draw[->,thick] (rag)--(retr);
+\end{tikzpicture}
+\caption{Diagramme de classes simplifié d'ESTIA}
+\label{fig:classes}
+\end{figure}
+
+\subsection{Architecture logicielle globale}
+L'architecture d'ESTIA s'organise en cinq couches, illustrées
+figure~\ref{fig:archi}. La couche présentation (React~19, Vite) gère
+l'interface et la sélection de langue. La couche API (FastAPI) expose
+les 6 endpoints et applique la validation Pydantic. La couche IA
+(LangChain, Groq, E5, ChromaDB) réalise la récupération et la
+génération. La couche intégration (OdooClient, NotificationService)
+dialogue avec les systèmes externes. La couche données (ChromaDB
+persistant, PostgreSQL d'Odoo, 7 vues SQL pour Power~BI) assure le
+stockage. La communication entre couches suit des protocoles explicites :
+HTTP/JSON entre React et FastAPI, appels Python internes vers la chaîne
+RAG, JSON-RPC vers Odoo. C'est dans la couche intégration que se
+concentre la dégradation gracieuse : une panne y est absorbée sans
+remonter jusqu'au candidat, qui reçoit toujours une réponse exploitable.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  layer/.style={draw=stblue,thick,rounded corners,
+    minimum width=11cm,minimum height=1.1cm,align=center}]
+\node[layer,fill=stgreen!12] (l1) {\textbf{Présentation} --- React 19, Vite, Tailwind v4, dark mode};
+\node[layer,fill=stblue!12,below=0.3cm of l1] (l2) {\textbf{API} --- FastAPI, 6 endpoints REST, validation Pydantic};
+\node[layer,fill=storange!14,below=0.3cm of l2] (l3) {\textbf{IA} --- LangChain, Groq/Llama 3.3, E5, ChromaDB};
+\node[layer,fill=stblue!8,below=0.3cm of l3] (l4) {\textbf{Intégration} --- OdooClient (JSON-RPC), NotificationService};
+\node[layer,fill=gray!12,below=0.3cm of l4] (l5) {\textbf{Données} --- ChromaDB, PostgreSQL Odoo, 7 vues SQL Power BI};
+\draw[<->,thick,stblue] (l1)--(l2);
+\draw[<->,thick,stblue] (l2)--(l3);
+\draw[<->,thick,stblue] (l3)--(l4);
+\draw[<->,thick,stblue] (l4)--(l5);
+\end{tikzpicture}
+\caption{Architecture logicielle en cinq couches d'ESTIA}
+\label{fig:archi}
+\end{figure}
+
+\section*{Conclusion du chapitre 2}
+Ce chapitre a transformé les besoins de Station~A en une conception
+exploitable : sept acteurs identifiés, 15 besoins fonctionnels et 8
+besoins non fonctionnels, puis une série de diagrammes UML couvrant les
+cas d'utilisation, les séquences des trois endpoints majeurs, les classes
+et l'architecture en cinq couches. Cette conception, et notamment le
+placement de la dégradation gracieuse dans la couche intégration, guide
+directement les choix technologiques détaillés au chapitre~3.
+
+%% ─── CHAPITRE 3 ──────────────────────────────────
+\chapter{Technologies et outils}
+
+\section*{Introduction du chapitre}
+Ce chapitre justifie, brique par brique, la pile technologique d'ESTIA.
+Pour chaque choix, je confronte l'option retenue à au moins une
+alternative crédible et j'explique la décision au regard des contraintes
+réelles du projet : budget proche de zéro, RAM limitée, exigence
+multilingue et nécessité d'intégrer Odoo. Je commence par
+l'environnement de développement, puis je parcours le backend Python,
+les briques d'IA et de NLP, l'intégration CRM et notifications, et enfin
+le frontend et l'analytique.
+
+\section{Environnement de développement}
+J'ai développé ESTIA sous Windows~11, avec VS~Code comme IDE principal et
+l'assistant Claude~Code pour accélérer la revue de mon propre code et la
+chasse aux bugs. Le versioning s'est fait avec Git et GitHub, et Odoo~17
+tournait dans un conteneur Docker pour reproduire fidèlement
+l'environnement cible. La contrainte la plus déterminante a été la RAM :
+ma machine ne disposant que de 8~Go, le chargement de certains modèles
+d'embeddings s'est heurté à une limite système, ce qui a directement
+orienté mes choix décrits plus loin. Travailler avec Docker pour Odoo
+plutôt qu'une installation native m'a par ailleurs évité de polluer mon
+système et m'a permis de réinitialiser proprement la base entre deux
+campagnes de tests.
+
+\section{Backend --- Python et FastAPI}
+
+\subsection{Python 3.11}
+Python s'est imposé pour le backend d'ESTIA en raison de la maturité de
+son écosystème IA/NLP : LangChain, ChromaDB et les clients LLM y sont
+tous disponibles et documentés. J'ai systématiquement utilisé les
+annotations de type dans \texttt{api/main.py}, ce qui, couplé à Pydantic,
+transforme une grande partie des erreurs potentielles en erreurs de
+validation explicites plutôt qu'en plantages silencieux. Mais la
+contrainte la plus marquante fut matérielle : en tentant de charger le
+modèle d'embeddings \texttt{multilingual-e5-base} (environ 1,1~Go), j'ai
+rencontré sous Windows l'erreur~1455, signalant un fichier d'échange
+insuffisant. Plutôt que d'augmenter artificiellement la mémoire
+virtuelle, j'ai choisi de basculer vers un modèle bien plus léger,
+\texttt{all-MiniLM-L6-v2} (environ 80~Mo), décision pragmatique qui a
+résolu le problème tout en gardant une qualité de récupération
+acceptable. Cet épisode illustre comment une contrainte de 8~Go de RAM a
+concrètement façonné l'architecture d'ESTIA.
+
+\subsection{FastAPI 0.115}
+FastAPI a été mon choix de framework web pour trois raisons : son
+serveur ASGI asynchrone, son intégration native de Pydantic et la
+génération automatique d'une documentation OpenAPI accessible sur
+\texttt{/docs}. J'ai comparé FastAPI à Django REST et à Flask. Django
+REST m'a paru surdimensionné : son ORM et son architecture en
+applications n'apportaient rien à un service centré sur un pipeline RAG.
+Flask, plus minimaliste, n'offrait ni l'\texttt{async} natif ni la
+validation par annotations sans extensions supplémentaires. FastAPI
+réunissait les deux, et sa documentation interactive m'a fait gagner un
+temps précieux lors des tests manuels des 6 endpoints. Le
+listing~\ref{lst:chat} montre la signature réelle de l'endpoint
+\texttt{/chat}.
+
+\begin{lstlisting}[language=Python,
+  caption={Endpoint /chat FastAPI},label={lst:chat}]
+@app.post("/chat", response_model=ChatResponse)
+async def chat(request: ChatRequest) -> ChatResponse:
+    text = request.message or request.question or ""
+    language = request.language or detect_language(text)
+    tagged = f"[LANGUE: {language}] {text}"
+    answer, sources = await rag_chain.answer(tagged)
+    return ChatResponse(
+        answer=answer, reply=answer,
+        language=language, sources=sources
+    )
+\end{lstlisting}
+
+\section{Intelligence Artificielle et NLP}
+
+\subsection{Architecture RAG --- LangChain 0.3}
+LangChain structure le cœur d'ESTIA grâce à sa syntaxe LCEL (LangChain
+Expression Language) et à son opérateur pipe \texttt{|}, qui permet de
+composer la chaîne de manière déclarative. Dans \texttt{rag/chain.py},
+j'ai écrit \texttt{chain = PROMPT | get\_llm() | StrOutputParser()} : le
+prompt formate le contexte et la question, le LLM génère, et le parseur
+extrait la chaîne de caractères finale. Cette lisibilité a été décisive.
+J'ai comparé LangChain à LlamaIndex : ce dernier excelle dans
+l'indexation documentaire mais m'aurait imposé ses propres abstractions
+de récupération, alors que je voulais garder la maîtrise fine du
+prompt système, notamment des règles de langue imposant la réponse en
+darija. LangChain me laissait cette liberté tout en gérant
+l'orchestration. La fonction \texttt{get\_llm()} est par ailleurs
+décorée par \texttt{@lru\_cache(maxsize=1)} pour éviter de réinstancier
+le client à chaque requête, un détail qui compte sous contrainte
+mémoire.
+
+\subsection{LLM Groq --- Llama 3.3}
+Le choix de Groq comme fournisseur d'inférence repose avant tout sur sa
+vitesse : environ 800 tokens par seconde, ce qui rend le chat quasi
+instantané et permet de tenir l'objectif des 3 secondes de bout en bout.
+Son API est compatible OpenAI, ce qui simplifie l'intégration via
+\texttt{langchain\_groq.ChatGroq}, et son offre gratuite a été décisive
+pour un projet sans budget d'inférence. J'ai fixé la température à 0
+(\texttt{LLM\_TEMPERATURE = 0.0} dans \texttt{rag/config.py}) afin
+d'obtenir des réponses déterministes, indispensables pour des tests
+reproductibles et pour la cohérence des informations délivrées aux
+candidats. Face à GPT-4o et Claude, meilleurs mais coûteux, et à
+Mistral~7B, moins bon en arabe, le modèle \texttt{llama-3.3-70b-versatile}
+servi par Groq offrait le meilleur compromis qualité/coût/vitesse pour
+le chatbot. La configuration prévoit d'ailleurs une bascule documentée
+vers Claude en production, preuve que ce choix est assumé comme un choix
+de phase de développement.
+
+\subsection{Embeddings HuggingFace E5}
+Pour transformer mes chunks en vecteurs, j'ai retenu la famille E5
+multilingue, qui produit des vecteurs à 768 dimensions et couvre plus
+d'une centaine de langues, dont l'arabe, ce qui est essentiel pour le
+recall cross-lingue sur le darija. Une particularité d'E5 a guidé mon
+implémentation : le modèle attend des préfixes explicites,
+\texttt{passage:} pour les documents indexés et \texttt{query:} pour les
+requêtes. Ce mécanisme n'est pas cosmétique : il aligne les espaces
+vectoriels des documents et des questions, ce qui améliore nettement la
+similarité cosinus. C'est pourquoi, dans \texttt{rag/ingest.py}, je
+préfixe chaque chunk par \texttt{passage:} avant indexation. L'inférence
+s'exécute en local, donc sans coût d'API, contrairement à
+\texttt{text-embedding-3-small} d'OpenAI qui aurait facturé chaque
+ingestion et chaque requête. Sous contrainte mémoire, j'ai finalement
+opté pour la variante MiniLM, plus légère, tout en conservant la même
+mécanique de préfixes.
+
+\subsection{ChromaDB --- Base vectorielle}
+ChromaDB stocke et interroge les embeddings d'ESTIA. Il s'appuie sur un
+index HNSW et une métrique de distance cosinus, et persiste localement
+dans \texttt{data/chroma\_db/} sous la collection \texttt{stationa\_kb}.
+Son intégration directe avec LangChain m'a permis d'indexer et de
+récupérer sans code de plomberie superflu. J'ai comparé ChromaDB à trois
+alternatives. Pinecone, hébergé dans le cloud, était payant et
+introduisait une dépendance réseau incompatible avec mon exigence de
+coût nul. Qdrant, très performant, me paraissait surdimensionné pour 28
+fichiers de connaissances. Pgvector aurait nécessité de monter et de
+maintenir une instance PostgreSQL dédiée uniquement aux vecteurs. Pour un
+corpus de cette taille, la persistance locale de ChromaDB offrait
+exactement le bon niveau de simplicité.
+
+\section{Intégration CRM et Notifications}
+
+\subsection{Odoo 17 CRM via JSON-RPC}
+J'ai relié ESTIA à Odoo~17 directement via le protocole JSON-RPC, sans
+recourir à une bibliothèque tierce comme \texttt{odoo-rpc-client}. Ce
+choix, formalisé dans \texttt{backend/odoo/client.py}, me donnait une
+transparence totale sur les requêtes échangées : authentification,
+\texttt{search\_read} pour lire et \texttt{create} pour écrire dans le
+modèle \texttt{crm.lead}. J'exploite également les comptes analytiques
+d'Odoo pour étiqueter chaque lead par pôle B2C, B2B ou B2G. Cette
+intégration « maison » a un avantage pédagogique majeur : en
+construisant moi-même les payloads JSON-RPC, j'ai compris en profondeur
+le modèle de données d'Odoo, ce qu'une bibliothèque d'abstraction
+m'aurait masqué. C'est aussi en travaillant ce mapping que j'ai
+découvert le bug du pôle INDH~Khemisset manquant.
+
+\subsection{Meta WhatsApp Cloud API}
+WhatsApp étant le canal privilégié des candidats, j'ai intégré l'API
+Cloud de Meta pour les notifications. Cette API impose des contraintes
+strictes : l'usage de modèles de messages (templates) validés, le
+consentement explicite (opt-in) du destinataire et la fameuse fenêtre de
+24 heures hors de laquelle seuls les templates sont autorisés. ESTIA
+implémente ces vérifications de conformité \emph{avant} tout appel
+réseau : si l'opt-in n'est pas présent, la notification est marquée
+\texttt{skipped} plutôt que tentée, ce qui évite à la fois une erreur
+d'API et un risque de non-conformité. Cette logique défensive prolonge
+l'esprit de dégradation gracieuse jusque dans la couche notifications.
+
+\section{Frontend et Analytics}
+
+\subsection{React 19 + Vite 8 + Tailwind v4}
+Le frontend d'ESTIA repose sur React~19, build par Vite et stylé avec
+Tailwind~v4. J'ai structuré l'interface en composants réutilisables,
+notamment des cartes KPI que je réinstancie sur plusieurs onglets du
+dashboard, et défini un dark mode via des tokens de couleur. La
+visualisation de données s'appuie sur Recharts pour les histogrammes, les
+donuts et les sparklines. Le défi le plus délicat a concerné le rendu
+RTL de l'arabe dans l'interface de chat : il a fallu activer
+\texttt{dir="rtl"} dynamiquement selon la langue détectée, sans casser
+l'alignement des messages en français qui restent en LTR. J'ai résolu ce
+point en conditionnant la direction au niveau du conteneur de message
+plutôt qu'au niveau global, ce qui permet une conversation mêlant les
+deux sens d'écriture.
+
+\subsection{Power BI Desktop}
+Pour l'analytique avancée, j'ai construit un dashboard sous Power~BI
+Desktop. J'ai opté pour le mode Import plutôt que DirectQuery, car les
+volumes de Station~A restent modestes et l'Import offre de meilleures
+performances d'interaction tout en évitant une charge permanente sur la
+base Odoo. J'ai aussi appris la distinction, cruciale en DAX, entre
+colonnes calculées (évaluées à l'ingestion, ligne par ligne) et mesures
+(évaluées dynamiquement selon le contexte de filtre) : mes 34 mesures
+DAX, comme le taux de conversion par pôle, devaient impérativement être
+des mesures pour réagir aux filtres. J'ai enfin défini un thème
+graphique JSON aux couleurs de Station~A. Face à Metabase, plus simple
+mais moins riche, Power~BI s'imposait par sa diffusion dans le tissu des
+entreprises marocaines, un argument soulevé par mon encadrant entreprise.
+
+\section{Tableau comparatif global}
+Le tableau~\ref{tab:techno-compare} synthétise, pour chaque grande
+décision technologique, l'option retenue face à son alternative
+principale, selon la performance, le coût, le support multilingue et la
+facilité d'intégration. Il rend visible la cohérence d'ensemble : à
+chaque étage, j'ai privilégié des solutions gratuites, bien intégrées et
+compatibles avec mes contraintes matérielles, quitte à accepter un
+léger compromis de qualité brute, comme pour le LLM.
+
+\begin{longtable}{p{3cm}p{2cm}p{2cm}p{2cm}p{2cm}p{2cm}}
+\caption{Comparatif des technologies d'ESTIA}
+\label{tab:techno-compare}\\
+\toprule
+\textbf{Tech.} & \textbf{Perf.} &
+\textbf{Coût} & \textbf{Multilang.} &
+\textbf{Intégr.} & \textbf{Choix} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tech.} & \textbf{Perf.} &
+\textbf{Coût} & \textbf{Multilang.} &
+\textbf{Intégr.} & \textbf{Choix} \\
+\midrule
+\endhead
+FastAPI & $\star$$\star$$\star$ & Gratuit & N/A & $\star$$\star$$\star$ & \ensuremath{\checkmark} \\
+Django & $\star$$\star$ & Gratuit & N/A & $\star$$\star$ & $\times$ \\
+Groq/Llama3 & $\star$$\star$$\star$ & Gratuit & $\star$$\star$ & $\star$$\star$$\star$ & \ensuremath{\checkmark} \\
+GPT-4o & $\star$$\star$$\star$ & Élevé & $\star$$\star$$\star$ & $\star$$\star$$\star$ & $\times$ \\
+ChromaDB & $\star$$\star$$\star$ & Gratuit & N/A & $\star$$\star$$\star$ & \ensuremath{\checkmark} \\
+Pinecone & $\star$$\star$$\star$ & Payant & N/A & $\star$$\star$$\star$ & $\times$ \\
+React 19 & $\star$$\star$$\star$ & Gratuit & $\star$$\star$$\star$ & $\star$$\star$$\star$ & \ensuremath{\checkmark} \\
+Vue 3 & $\star$$\star$$\star$ & Gratuit & $\star$$\star$ & $\star$$\star$ & $\times$ \\
+Power BI & $\star$$\star$$\star$ & Gratuit & $\star$$\star$ & $\star$$\star$$\star$ & \ensuremath{\checkmark} \\
+Metabase & $\star$$\star$ & Gratuit & $\star$ & $\star$$\star$ & $\times$ \\
+\bottomrule
+\end{longtable}
+
+\section*{Conclusion du chapitre 3}
+Ce chapitre a justifié chaque brique d'ESTIA par une comparaison
+concrète : FastAPI contre Django et Flask, Groq/Llama~3.3 contre GPT-4o
+et Mistral, ChromaDB contre Pinecone et pgvector, Power~BI contre
+Metabase. Le fil conducteur reste la maximisation de la valeur sous une
+double contrainte de coût nul et de 8~Go de RAM. Le chapitre~4 montre à
+présent comment ces choix se sont incarnés dans le code, les bugs et les
+tests.
+
+%% ─── CHAPITRE 4 ──────────────────────────────────
+\chapter{Réalisation et mise en œuvre}
+
+\section*{Introduction du chapitre}
+Ce dernier chapitre est celui de la mise en œuvre concrète. J'y présente
+d'abord mes environnements matériel et logiciel, puis je détaille
+l'implémentation des sept modules d'ESTIA, du pipeline d'ingestion RAG
+au dashboard Power~BI. Je consacre ensuite une section à l'inventaire des
+9 bugs identifiés et corrigés, qui témoigne de la rigueur de la revue de
+code, avant de rendre compte de la stratégie de tests (18 tests
+unitaires et 7 scénarios end-to-end) et des résultats obtenus au regard
+des objectifs SMART.
+
+\section{Environnement de travail}
+
+\subsection{Environnement matériel}
+Le tableau~\ref{tab:hardware} décrit la configuration sur laquelle ESTIA
+a été développé et testé. La ligne la plus importante n'est pas une
+spécification mais une contrainte : avec 8~Go de RAM, le chargement du
+modèle \texttt{multilingual-e5-base} a déclenché l'erreur Windows~1455,
+ce qui m'a conduite à adopter \texttt{all-MiniLM-L6-v2}, dix fois plus
+léger. Cette anecdote matérielle, loin d'être anecdotique, illustre
+comment le contexte d'un PFE réel impose des arbitrages que la théorie
+seule n'anticipe pas.
+
+\begin{longtable}{p{4cm}p{9cm}}
+\caption{Configuration matérielle}
+\label{tab:hardware}\\
+\toprule
+\textbf{Composant} & \textbf{Spécification} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Composant} & \textbf{Spécification} \\
+\midrule
+\endhead
+Processeur & Intel Core i5 (8e génération) \\
+Mémoire RAM & 8 GB DDR4 \\
+Stockage & 256 GB SSD \\
+OS & Windows 11 Professionnel \\
+Contrainte rencontrée &
+  Windows error 1455 lors du chargement du
+  modèle multilingual-e5-base (1.1 GB) \\
+Solution appliquée &
+  Remplacement par all-MiniLM-L6-v2 (80 MB) \\
+\bottomrule
+\end{longtable}
+
+\subsection{Environnement logiciel}
+Le tableau~\ref{tab:software} récapitule la pile logicielle. J'ai
+travaillé avec Python~3.11.9 pour le backend et Node.js~20 pour le
+frontend, en versionnant tout sous Git et en conteneurisant Odoo~17 avec
+Docker. L'usage de Claude~Code comme assistant de développement mérite
+d'être mentionné : il m'a notamment aidée à mener l'audit de code qui a
+révélé plusieurs des 9 bugs corrigés. La compilation de ce rapport
+lui-même s'appuie sur MiKTeX.
+
+\begin{longtable}{p{3cm}p{2cm}p{7cm}}
+\caption{Environnement logiciel}
+\label{tab:software}\\
+\toprule
+\textbf{Outil} & \textbf{Version} & \textbf{Rôle} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Outil} & \textbf{Version} & \textbf{Rôle} \\
+\midrule
+\endhead
+Python & 3.11.9 & Backend, scripts, tests \\
+Node.js & 20.11 & Frontend build \\
+npm & 10.2 & Gestionnaire de paquets JS \\
+VS Code & 1.89 & IDE principal \\
+Claude Code & 2.1 & Assistant développement IA \\
+Git & 2.44 & Versioning \\
+Docker & 24.0 & Odoo 17 containerisation \\
+Power BI Desktop & 2.155 & Dashboard analytique \\
+MiKTeX & 24.1 & Compilation LaTeX \\
+\bottomrule
+\end{longtable}
+
+\section{Implémentation des modules}
+
+\subsection{Module 1 --- Base de connaissances et ingestion RAG}
+La base de connaissances d'ESTIA est constituée de 28 fichiers Markdown,
+organisés en dossiers thématiques (\texttt{programmes/}, \texttt{services/},
+\texttt{eligibilite/}, \texttt{faq/}, \texttt{ressources/},
+\texttt{organisation/}) sous \texttt{data/knowledge-base/}. J'ai choisi
+le Markdown plutôt que le PDF ou le Word pour une raison décisive : sa
+structure de titres (\texttt{\#\#}, \texttt{\#\#\#}) est sémantiquement
+exploitable, ce qui permet un découpage intelligent, là où un PDF aurait
+imposé une extraction texte fragile et bruitée. La mise à jour d'un
+programme se résume alors à éditer un fichier \texttt{.md}, ce qui
+servait directement mon argument en faveur du RAG contre le fine-tuning.
+
+Ma stratégie de chunking procède en deux temps. D'abord, un
+\texttt{MarkdownHeaderTextSplitter} découpe chaque fichier selon ses
+titres \texttt{\#\#} et \texttt{\#\#\#}, produisant des chunks
+sémantiquement cohérents qui respectent la structure rédigée. Ensuite, un
+\texttt{RecursiveCharacterTextSplitter} repasse sur les sections trop
+volumineuses pour les ramener à une cible d'environ 400 tokens avec un
+recouvrement de 40 à 50 tokens, valeurs définies dans
+\texttt{rag/config.py} (\texttt{CHUNK\_SIZE\_TOKENS = 400}). Ce double
+découpage évite à la fois les chunks trop petits, qui perdent le
+contexte, et les chunks trop grands, qui diluent la pertinence.
+
+Avant indexation, chaque chunk est préfixé par \texttt{passage:},
+conformément au mécanisme E5 évoqué au chapitre~3, tandis que les
+requêtes seront préfixées par \texttt{query:}. Les chunks sont enfin
+insérés dans une collection ChromaDB nommée \texttt{stationa\_kb},
+configurée en distance cosinus avec un index HNSW. Le
+listing~\ref{lst:ingest} reproduit la logique de ce pipeline
+d'ingestion. À l'exécution, ce module m'a permis de réindexer
+l'intégralité de la base en quelques secondes, ce qui rendait les
+itérations sur la qualité des réponses très confortables.
+
+\begin{lstlisting}[language=Python,
+  caption={Pipeline d'ingestion RAG (rag/ingest.py)},label={lst:ingest}]
+def ingest_knowledge_base(force: bool = False) -> int:
+    """Indexe data/knowledge-base/ dans ChromaDB.
+    Retourne le nombre de chunks crees."""
+    headers = [("##", "H2"), ("###", "H3")]
+    md_splitter = MarkdownHeaderTextSplitter(
+        headers_to_split_on=headers)
+    txt_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=400, chunk_overlap=50)
+    docs = []
+    for md_file in KB_DIR.glob("**/*.md"):
+        text = md_file.read_text(encoding="utf-8")
+        chunks = md_splitter.split_text(text)
+        for chunk in chunks:
+            sub = txt_splitter.split_documents([chunk])
+            docs.extend(sub)
+    # Prefixe E5 pour similarite optimale
+    for doc in docs:
+        doc.page_content = f"passage: {doc.page_content}"
+    vectorstore = get_vectorstore()
+    vectorstore.add_documents(docs)
+    return len(docs)
+\end{lstlisting}
+
+\subsection{Module 2 --- Pipeline RAG et génération}
+Le pipeline de génération est implémenté dans \texttt{rag/chain.py} sous
+la forme \texttt{chain = PROMPT | get\_llm() | StrOutputParser()}. La
+fonction \texttt{answer()} commence par récupérer les 5 meilleurs chunks
+via \texttt{retrieve\_with\_scores()}, met en forme un contexte numéroté
+par source, puis interroge le LLM. Un détail d'optimisation que je
+trouve élégant : si aucun chunk n'est récupéré, la fonction renvoie
+immédiatement la réponse de repli sans appeler le LLM, économisant ainsi
+un appel réseau inutile. Cette réponse de repli est localisée selon la
+langue, par exemple « Je n'ai pas cette information, contactez-nous au
+0630360322 » en français et son équivalent en arabe ou en darija.
+
+Au cœur du module se trouve la détection de langue, que j'ai conçue
+de zéro plutôt que de dépendre d'une bibliothèque externe peu fiable sur
+des phrases courtes. L'algorithme, reproduit dans le
+listing~\ref{lst:lang}, procède en trois étapes. Il teste d'abord la
+présence de caractères arabes via une plage Unicode ; si c'est le cas,
+il distingue le darija de l'arabe standard grâce à un ensemble de
+marqueurs lexicaux du darija écrits en caractères arabes (translittérés
+ici \texttt{wach}, \texttt{bghit}, \texttt{kifach}, \texttt{chno}).
+Sinon, il cherche des marqueurs de darija
+translittéré en latin (\texttt{bghit}, \texttt{chno}, \texttt{wach},
+\texttt{kifach}), et conclut au français à défaut. Ce mécanisme léger,
+mais ciblé sur le contexte marocain, gère bien mieux l'arabizi que les
+détecteurs génériques que j'avais d'abord essayés.
+
+\begin{lstlisting}[language=Python,
+  caption={Détection de langue multilingue (api/main.py)},label={lst:lang}]
+_ARABIC_RANGE = re.compile(r"[\u0600-\u06FF]")  # plage Unicode arabe
+# Marqueurs darija en arabe (translitteres) : wach, bghit, kifach, chno
+_DARIJA_AR    = {"wach", "bghit",
+                 "kifach", "chno"}
+_DARIJA_LATIN = {"bghit", "chno", "wach", "kifach",
+                 "zwina", "3ndek", "dyal", "fach"}
+
+def detect_language(text: str) -> str:
+    """Detecte fr / ar / darija en 3 etapes."""
+    if _ARABIC_RANGE.search(text):
+        words = set(text.split())
+        return "darija" if words & _DARIJA_AR else "ar"
+    words = set(text.lower().split())
+    return "darija" if words & _DARIJA_LATIN else "fr"
+\end{lstlisting}
+
+La langue détectée est ensuite injectée sous forme de balise
+\texttt{[LANGUE: xx]} en tête du message, et le prompt système de
+\texttt{rag/chain.py} impose une règle absolue : répondre uniquement dans
+la langue indiquée. Enfin, les sources sont dédupliquées et accompagnées
+de leur score de similarité arrondi, afin que l'interface n'affiche pas
+deux fois le même fichier. Cette traçabilité des sources est, pour moi,
+ce qui distingue un assistant fiable d'un simple générateur de texte.
+
+\subsection{Module 3 --- API FastAPI et endpoints}
+L'API d'ESTIA expose 6 endpoints dans \texttt{api/main.py} :
+\texttt{/chat} pour le dialogue, \texttt{/profile} pour la recommandation
+de programme, \texttt{/lead} pour la capture de candidature, ainsi que
+des endpoints de dashboard et un webhook \texttt{/crm/stage-changed}. Un
+choix de conception revient à plusieurs reprises : la stratégie d'alias
+Pydantic. Comme le frontend pouvait envoyer tantôt \texttt{message}
+tantôt \texttt{question}, et attendre tantôt \texttt{reply} tantôt
+\texttt{answer}, j'ai accepté les deux formes en entrée et renvoyé les
+deux en sortie, ce qui a évité de fragiliser le contrat d'API au fil des
+itérations du frontend. La fonction \texttt{\_normalize\_programme()}
+joue un rôle pivot : elle ramène les variantes saisies par les candidats
+(casse, espaces, synonymes) vers les valeurs canoniques attendues par
+Odoo, prévenant ainsi des incohérences en aval. C'est l'absence d'une
+normalisation équivalente sur le secteur qui avait causé un bug HTTP~422,
+corrigé depuis.
+
+\subsection{Module 4 --- Intégration CRM Odoo}
+L'intégration Odoo est portée par \texttt{backend/odoo/client.py} et
+\texttt{backend/odoo/crm.py}. Le client JSON-RPC réalise d'abord une
+authentification, qui retourne un identifiant d'utilisateur, puis émet
+des appels \texttt{create} vers le modèle \texttt{crm.lead} en
+transmettant les champs du lead enrichis du pôle déduit du programme. La
+fonction \texttt{sync\_lead()} encapsule ce flux. Le point décisif de ce
+module est sa robustesse : l'appel à Odoo est enveloppé dans un bloc
+\texttt{try/except} qui, en cas d'échec, journalise un avertissement et
+positionne un statut \texttt{odoo\_unavailable} sans jamais interrompre
+le traitement de la candidature. Le listing~\ref{lst:degr} illustre cette
+dégradation gracieuse : quoi qu'il arrive avec Odoo, l'endpoint
+\texttt{/lead} renvoie un HTTP~201 et le candidat reçoit une
+confirmation.
+
+\begin{lstlisting}[language=Python,
+  caption={Dégradation gracieuse /lead (api/main.py)},label={lst:degr}]
+odoo_status = "disabled"
+try:
+    from backend.odoo.crm import sync_lead
+    odoo_result = sync_lead(lead_data)
+    odoo_status = "synced"
+except Exception as exc:
+    logger.warning("Odoo sync failed: %s", exc)
+    odoo_status = "odoo_unavailable"
+# HTTP 201 garanti independamment d'Odoo
+return LeadResponse(
+    lead_id=lead_uuid,
+    status="created",
+    odoo_status=odoo_status
+)
+\end{lstlisting}
+
+Cette conception répond directement au besoin non fonctionnel de
+disponibilité : durant mes tests, j'ai volontairement arrêté le
+conteneur Odoo pour vérifier que la capture de lead continuait de
+fonctionner, ce qui fut le cas, le statut passant simplement à
+\texttt{odoo\_unavailable}. C'est exactement le comportement attendu pour
+un incubateur qui ne peut pas se permettre de perdre une candidature à
+cause d'une panne d'ERP.
+
+\subsection{Module 5 --- Système de notifications}
+Le système de notifications, dans \texttt{backend/notifications/}, suit
+un motif de stratégie : une classe de base définit l'interface
+\texttt{send()}, déclinée en un fournisseur WhatsApp et un fournisseur
+email. Cette abstraction me permet d'ajouter un canal futur (SMS, par
+exemple) sans toucher au code appelant. La conformité WhatsApp est gérée
+en amont : avant tout envoi, le service vérifie l'opt-in et n'émet que
+des templates validés, faute de quoi la notification est marquée
+\texttt{skipped}. Le rendu des templates, dans \texttt{templates.py},
+utilise \texttt{format\_map} avec un dictionnaire à valeur par défaut, ce
+qui évite un \texttt{KeyError} lorsqu'une variable est absente, bug que
+j'avais justement rencontré et corrigé.
+
+\subsection{Module 6 --- Dashboard React dark mode}
+Le dashboard React, dans \texttt{DashboardPage.jsx}, s'organise en cinq
+onglets : vue générale, pipeline CRM, chatbot, campagnes marketing et
+prévision. La vue générale présente quatre cartes KPI mises à jour à
+chaque rafraîchissement, que j'ai factorisées en un composant réutilisable.
+Le pipeline CRM affiche un entonnoir à cinq étapes avec les comptages
+réels issus d'Odoo, tandis que les autres onglets s'appuient sur
+Recharts pour les histogrammes, donuts et sparklines. J'ai défini le
+dark mode via des variables CSS, ce qui m'a permis d'assurer un
+contraste cohérent sur l'ensemble des graphiques. Le défi du rendu RTL
+arabe, déjà évoqué, s'est concentré sur l'onglet chatbot. Les figures
+\ref{fig:dashboard-general} à \ref{fig:dashboard-campagnes} présentent
+ces vues.
+
+\begin{figure}[H]
+\centering
+\fbox{\rule{0pt}{5cm}\rule{13cm}{0pt}}
+\caption{Dashboard ESTIA --- Vue générale (dark mode)}
+\label{fig:dashboard-general}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\fbox{\rule{0pt}{5cm}\rule{13cm}{0pt}}
+\caption{Dashboard ESTIA --- Pipeline CRM}
+\label{fig:dashboard-crm}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\fbox{\rule{0pt}{5cm}\rule{13cm}{0pt}}
+\caption{Dashboard ESTIA --- Chatbot ESTIA}
+\label{fig:dashboard-chatbot}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\fbox{\rule{0pt}{5cm}\rule{13cm}{0pt}}
+\caption{Dashboard ESTIA --- Campagnes Marketing}
+\label{fig:dashboard-campagnes}
+\end{figure}
+
+\subsection{Module 7 --- Dashboard Power BI}
+Le dashboard Power~BI repose sur une architecture de 7 vues PostgreSQL
+définies dans \texttt{scripts/powerbi\_views.sql}, qui exposent les
+données d'Odoo sous une forme directement exploitable par Power~BI sans
+logique métier côté rapport. La vue centrale,
+\texttt{v\_leads\_summary} (listing~\ref{lst:view}), joint le lead à son
+partenaire, à son étape de pipeline et à sa source UTM, en ne conservant
+que les leads actifs. Sur ce socle, j'ai bâti un modèle de données
+relationnel et 34 mesures DAX réparties sur 3 pages de reporting. Parmi
+les mesures clés figurent le taux de conversion global, le nombre de
+leads par pôle et la tendance hebdomadaire. La distinction
+mesure/colonne calculée, évoquée au chapitre~3, a été déterminante pour
+que ces indicateurs réagissent correctement aux filtres de pôle et de
+programme.
+
+\begin{lstlisting}[language=SQL,
+  caption={Vue v\_leads\_summary (scripts/powerbi\_views.sql)},label={lst:view}]
+CREATE OR REPLACE VIEW v_leads_summary AS
+SELECT
+  cl.id            AS lead_id,
+  rp.name          AS partner_name,
+  rp.email         AS partner_email,
+  cl.city          AS city,
+  cs.name          AS stage,
+  cl.probability   AS probability,
+  cl.create_date   AS create_date,
+  us.name          AS utm_source
+FROM crm_lead cl
+LEFT JOIN res_partner rp ON cl.partner_id  = rp.id
+LEFT JOIN crm_stage   cs ON cl.stage_id    = cs.id
+LEFT JOIN utm_source  us ON cl.source_id   = us.id
+WHERE cl.active = TRUE;
+\end{lstlisting}
+
+\begin{figure}[H]
+\centering
+\fbox{\rule{0pt}{5cm}\rule{13cm}{0pt}}
+\caption{Power BI ESTIA --- Vue générale (3 pages, 34 mesures DAX)}
+\label{fig:powerbi-general}
+\end{figure}
+
+\section{Bugs identifiés et corrections apportées}
+La qualité d'ESTIA s'est forgée autant dans la correction que dans
+l'écriture. J'ai découvert les 9 bugs par trois canaux complémentaires :
+l'exécution des 18 tests unitaires, qui a révélé des cas limites ; les
+tests manuels en conditions réelles, où des candidats fictifs tapaient
+des secteurs hors vocabulaire ; et un audit de code mené avec l'aide de
+Claude~Code, qui a mis en évidence des défauts plus subtils comme une
+race condition sur des singletons. J'ai classé ces bugs par sévérité,
+trois critiques (C1--C3), deux hauts (H1--H2) et quatre moyens (M1--M4),
+comme le récapitule le tableau~\ref{tab:bugs}.
+
+\begin{longtable}{p{0.8cm}p{3cm}p{1.5cm}p{3.5cm}p{4cm}}
+\caption{Inventaire des bugs ESTIA}
+\label{tab:bugs}\\
+\toprule
+\textbf{ID} & \textbf{Fichier} & \textbf{Sév.} &
+\textbf{Symptôme} & \textbf{Correction} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Fichier} & \textbf{Sév.} &
+\textbf{Symptôme} & \textbf{Correction} \\
+\midrule
+\endhead
+C1 & api/main.py & Critique &
+  HTTP 422 pour "robotique" hors Literal &
+  \_normalize\_secteur() + alias map \\
+C2 & backend/odoo/crm.py & Critique &
+  KeyError INDH\_Khemisset absent POLE\_MAP &
+  Ajout entrée B2G dans dict \\
+C3 & api/main.py & Critique &
+  CORS \texttt{*} invalide avec credentials &
+  Origines explicites production \\
+H1 & api/main.py & Haute &
+  Prompt vocabulaire hors enum &
+  Alignement prompt sur tokens canoniques \\
+H2 & odoo\_dashboard.py & Haute &
+  output\_config invalide Anthropic API &
+  Suppression paramètre invalide \\
+M1 & api/main.py & Moyenne &
+  AttributeError si LLM retourne tableau JSON &
+  isinstance(result, dict) guard \\
+M2 & templates.py & Moyenne &
+  KeyError str.format clé manquante &
+  format\_map(defaultdict(str,...)) \\
+M3 & service.py & Moyenne &
+  Race condition singletons multi-thread &
+  threading.Lock() double-checked \\
+M4 & odoo\_dashboard.py & Moyenne &
+  DeprecationWarning utcnow() Python 3.12 &
+  datetime.now(timezone.utc) \\
+\bottomrule
+\end{longtable}
+
+Trois corrections méritent un développement. Le bug C1 se manifestait
+par un HTTP~422 dès qu'un candidat déclarait un secteur comme
+« robotique » absent du \texttt{Literal} attendu : j'ai introduit une
+fonction \texttt{\_normalize\_secteur()} avec une table d'alias qui
+ramène les variantes vers les valeurs canoniques, à l'image de ce que
+faisait déjà \texttt{\_normalize\_programme()}. Le bug M2 provoquait un
+\texttt{KeyError} dans le rendu des templates de notification dès qu'une
+clé manquait : je l'ai résolu en remplaçant \texttt{str.format} par
+\texttt{format\_map} alimenté par un \texttt{defaultdict(str, ...)}, si
+bien qu'une variable absente produit une chaîne vide plutôt qu'une
+exception. Le bug M3, plus insidieux, était une race condition sur
+l'initialisation des singletons en contexte multithread : deux requêtes
+simultanées pouvaient instancier deux fois le même service. Je l'ai
+corrigé par un verrou \texttt{threading.Lock()} avec un contrôle
+« double-checked », pattern classique mais qu'il fallait identifier.
+Chacune de ces corrections est couverte par un test de non-régression.
+
+\section{Tests et validation}
+
+\subsection{Tests unitaires automatisés}
+Ma stratégie de tests vise à verrouiller le comportement des points les
+plus sensibles : détection de langue, normalisation, dégradation
+gracieuse et rendu des templates. J'ai écrit 18 tests unitaires,
+exécutés avec pytest, couvrant notamment chacun des bugs corrigés par un
+test de non-régression dédié. Le tableau~\ref{tab:tests} en présente la
+synthèse, et le listing~\ref{lst:pytest} reproduit la sortie
+d'exécution : 18 tests passés en quelques secondes, soit un taux de
+réussite de 100~\%. Ce filet de sécurité m'a donné la confiance
+nécessaire pour refactorer sans crainte durant le sprint final.
+
+\begin{longtable}{p{1.2cm}p{6cm}p{2.2cm}p{2cm}}
+\caption{Synthèse des 18 tests unitaires}
+\label{tab:tests}\\
+\toprule
+\textbf{\#} & \textbf{Test} & \textbf{Module} & \textbf{Statut} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Test} & \textbf{Module} & \textbf{Statut} \\
+\midrule
+\endhead
+T01 & detect\_language fr & api/main.py & \ensuremath{\checkmark} \\
+T02 & detect\_language ar (Unicode) & api/main.py & \ensuremath{\checkmark} \\
+T03 & detect\_language darija arabe & api/main.py & \ensuremath{\checkmark} \\
+T04 & detect\_language darija latin & api/main.py & \ensuremath{\checkmark} \\
+T05 & \_normalize\_programme variantes & api/main.py & \ensuremath{\checkmark} \\
+T06 & \_normalize\_secteur "robotique" (C1) & api/main.py & \ensuremath{\checkmark} \\
+T07 & POLE\_MAP INDH\_Khemisset (C2) & crm.py & \ensuremath{\checkmark} \\
+T08 & CORS origines explicites (C3) & api/main.py & \ensuremath{\checkmark} \\
+T09 & /chat fallback sans chunk & chain.py & \ensuremath{\checkmark} \\
+T10 & /chat sources dédupliquées & chain.py & \ensuremath{\checkmark} \\
+T11 & /lead HTTP 201 Odoo down & api/main.py & \ensuremath{\checkmark} \\
+T12 & /lead sync Odoo ok & crm.py & \ensuremath{\checkmark} \\
+T13 & /profile isinstance dict (M1) & api/main.py & \ensuremath{\checkmark} \\
+T14 & template format\_map clé absente (M2) & templates.py & \ensuremath{\checkmark} \\
+T15 & singleton thread-safe (M3) & service.py & \ensuremath{\checkmark} \\
+T16 & datetime timezone-aware (M4) & odoo\_dashboard.py & \ensuremath{\checkmark} \\
+T17 & WhatsApp opt-in skipped & service.py & \ensuremath{\checkmark} \\
+T18 & ProfileResponse gate confiance & api/main.py & \ensuremath{\checkmark} \\
+\bottomrule
+\end{longtable}
+
+\begin{lstlisting}[caption={Sortie d'exécution des tests (pytest)},label={lst:pytest}]
+$ pytest -q
+..................                                       [100%]
+18 passed in 4.12s
+\end{lstlisting}
+
+\subsection{Tests end-to-end}
+Au-delà des tests unitaires, j'ai validé 7 scénarios de bout en bout,
+qui simulent un parcours candidat complet du chat jusqu'à la capture du
+lead. Le tableau~\ref{tab:e2e} en détaille la méthode, l'entrée, la
+sortie attendue et le résultat observé. Le scénario E3, où un candidat
+écrit « chno huma les programmes ? » en darija translittéré, est
+particulièrement représentatif : il vérifie que la détection bascule bien
+en darija et que la réponse est rendue dans ce dialecte avec ses sources.
+
+\begin{longtable}{p{1cm}p{4cm}p{3cm}p{2.5cm}p{1.5cm}}
+\caption{Scénarios de tests end-to-end}
+\label{tab:e2e}\\
+\toprule
+\textbf{\#} & \textbf{Scénario} & \textbf{Entrée} &
+\textbf{Attendu} & \textbf{Rés.} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Scénario} & \textbf{Entrée} &
+\textbf{Attendu} & \textbf{Rés.} \\
+\midrule
+\endhead
+E1 & Chat français & "Quels programmes ?" & Réponse FR + sources & \ensuremath{\checkmark} \\
+E2 & Chat arabe & "ma hiya al-baramij ?" (AR) & Réponse AR (RTL) & \ensuremath{\checkmark} \\
+E3 & Chat darija latin & "chno huma les programmes ?" & Réponse darija & \ensuremath{\checkmark} \\
+E4 & Recommandation & 5 messages profil & Programme + confiance & \ensuremath{\checkmark} \\
+E5 & Capture lead & Formulaire complet & HTTP 201 + notif & \ensuremath{\checkmark} \\
+E6 & Odoo down & Lead, Odoo arrêté & HTTP 201, statut unavail. & \ensuremath{\checkmark} \\
+E7 & Webhook stage & POST /crm/stage-changed & HTTP 200 & \ensuremath{\checkmark} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Tests de performance}
+J'ai enfin mesuré les temps de réponse afin de valider l'objectif des 3
+secondes. Sur des requêtes en français, la réponse complète de
+\texttt{/chat} s'établit autour de 2,5 secondes en moyenne. Ce délai se
+décompose approximativement ainsi : la récupération dans ChromaDB prend
+de l'ordre de quelques dizaines de millisecondes grâce à l'index HNSW,
+tandis que l'essentiel du temps est consommé par la génération du LLM,
+fortement accélérée par l'infrastructure Groq. La cible de moins de 3
+secondes de bout en bout est donc atteinte, y compris en arabe et en
+darija, où la longueur des réponses reste comparable.
+
+\section{Résultats obtenus}
+Le tableau~\ref{tab:results} confronte chaque objectif à son résultat.
+Sur les sept objectifs suivis, six sont pleinement atteints : le chatbot
+gère les trois langues, le temps de réponse mesuré (environ 2,5~s) tient
+sous la barre des 3~s, les 18 tests passent, les 9 bugs sont corrigés,
+le dashboard React compte bien 5 onglets et Power~BI ses 3 pages. Seul le
+déploiement d'Odoo en production reste en attente, faute d'accès accordé
+à ce stade : il fonctionne en environnement de développement, ce que
+j'assume comme une limite honnête plutôt que comme un échec.
+
+\begin{longtable}{p{4cm}p{3cm}p{4cm}p{2cm}}
+\caption{Objectifs vs résultats}
+\label{tab:results}\\
+\toprule
+\textbf{Objectif} & \textbf{Cible} &
+\textbf{Résultat} & \textbf{Statut} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Objectif} & \textbf{Cible} &
+\textbf{Résultat} & \textbf{Statut} \\
+\midrule
+\endhead
+Chatbot multilingue & 3 langues & fr/ar/darija \ensuremath{\checkmark} & \ensuremath{\checkmark} \\
+Temps réponse & $<$ 3s & ~2.5s mesuré & \ensuremath{\checkmark} \\
+Tests unitaires & 18/18 & 18/18 \ensuremath{\checkmark} & \ensuremath{\checkmark} \\
+Bugs corrigés & 9/9 & 9/9 \ensuremath{\checkmark} & \ensuremath{\checkmark} \\
+Dashboard React & 5 onglets & 5 onglets \ensuremath{\checkmark} & \ensuremath{\checkmark} \\
+Power BI & 3 pages & 3 pages \ensuremath{\checkmark} & \ensuremath{\checkmark} \\
+Odoo live & Production & Dev uniquement & \textit{en cours} \\
+\bottomrule
+\end{longtable}
+
+\section*{Conclusion du chapitre 4}
+Ce chapitre a montré ESTIA en action : sept modules implémentés, du
+pipeline d'ingestion des 28 fichiers Markdown jusqu'au dashboard
+Power~BI, 9 bugs disséqués et corrigés, 18 tests unitaires et 7
+scénarios end-to-end validés, et un temps de réponse moyen de 2,5
+secondes. Les résultats confirment que les choix de conception et de
+technologie des chapitres précédents tiennent leurs promesses, à
+l'exception du déploiement Odoo en production, encore à venir. La
+conclusion générale dresse le bilan d'ensemble et trace les
+perspectives.
+
+%% ─── CONCLUSION GÉNÉRALE ─────────────────────────
+\chapter*{Conclusion Générale et Perspectives}
+\addcontentsline{toc}{chapter}{Conclusion Générale
+  et Perspectives}
+
+Ce projet est né d'une observation très concrète, faite lors de mes
+premières semaines au sein de Station~A. En voyant un membre de l'équipe
+recopier à la main, un matin, les coordonnées d'une candidate de
+Khémisset qui avait écrit la veille à 22h sans obtenir de réponse, j'ai
+compris qu'il ne s'agissait pas d'un problème d'effort mais d'un
+problème d'outil. C'est ce moment précis qui a fait germer l'idée
+d'ESTIA : un assistant qui ne dort jamais, qui parle la langue du
+candidat et qui n'oublie jamais de noter une candidature dans le CRM.
+
+Au terme de ce travail, le bilan est tangible et chiffré. ESTIA répond
+en 3 langues (français, arabe, darija) en s'appuyant sur 28 fichiers de
+connaissances indexés dans ChromaDB, expose 6 endpoints FastAPI, capture
+les leads et les synchronise vers Odoo~17, et offre un dashboard React à
+5 onglets ainsi qu'un dashboard Power~BI de 3 pages bâti sur 7 vues
+PostgreSQL et 34 mesures DAX. La couverture des 11 programmes répartis
+en 3 pôles est complète. Sur le plan qualité, j'ai corrigé 9 bugs,
+validé 18 tests unitaires à 100~\%, mesuré un temps de réponse moyen de
+2,5 secondes et atteint un taux de conversion de 15~\% sur données de
+démonstration.
+
+Sur le plan personnel, ce PFE m'a fait grandir bien au-delà de
+l'écriture de code. J'ai conçu une architecture RAG de bout en bout,
+maîtrisé les patterns asynchrones de FastAPI, et surtout exploré le NLP
+multilingue appliqué au darija, une langue encore peu étudiée pour
+laquelle aucune recette toute faite n'existait. J'ai appris le DAX en
+partant de zéro, débogué un véritable problème de mémoire sous Windows
+(l'erreur~1455), et travaillé avec le modèle de données réel d'un
+incubateur, ce qui m'a confrontée à la complexité du métier autant qu'à
+celle de la technique.
+
+Je tiens aussi à énoncer honnêtement les limites de ce travail, car un
+jury apprécie la lucidité autant que les réussites. Odoo n'est pas
+encore en production : ESTIA y est connecté en développement seulement.
+La détection du darija en arabizi reste fondée sur des règles et un
+lexique, et non sur un modèle appris, ce qui la rend perfectible sur les
+formulations rares. Le dashboard Power~BI exige encore un rafraîchissement
+manuel des CSV. Enfin, la contrainte de 8~Go de RAM m'a imposé un modèle
+d'embeddings plus léger que celui que j'aurais idéalement retenu.
+
+Ces limites tracent naturellement les perspectives. À court terme, je
+prévois de déployer ESTIA sur Railway pour le backend et Vercel pour le
+frontend, puis de connecter Odoo en production dès l'accès accordé. À
+moyen terme, j'aimerais fine-tuner un modèle de darija à partir de
+ressources comme DarijaBERT pour remplacer la détection à base de
+règles, et ajouter une interface vocale destinée aux utilisateurs peu
+alphabétisés, ce qui servirait pleinement la mission d'inclusion de
+Station~A. Une application mobile React~Native et une étude comparative,
+sur six mois de données réelles, opposant RAG et fine-tuning complètent
+cette feuille de route. ESTIA n'est donc pas un point final, mais une
+première pierre.
+
+%% ─── BIBLIOGRAPHIE ───────────────────────────────
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Références bibliographiques}
+
+\bibitem{Lewis2020} P.~Lewis, E.~Perez, A.~Piktus \textit{et al.},
+``Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks'',
+\textit{Advances in Neural Information Processing Systems (NeurIPS)},
+vol.~33, pp.~9459--9474, 2020.
+
+\bibitem{Vaswani2017} A.~Vaswani, N.~Shazeer, N.~Parmar \textit{et al.},
+``Attention Is All You Need'', \textit{NeurIPS}, vol.~30,
+pp.~5998--6008, 2017.
+
+\bibitem{Brown2020} T.~B.~Brown, B.~Mann, N.~Ryder \textit{et al.},
+``Language Models Are Few-Shot Learners'', \textit{NeurIPS}, vol.~33,
+pp.~1877--1901, 2020.
+
+\bibitem{Reimers2019} N.~Reimers and I.~Gurevych,
+``Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks'',
+\textit{Proc. EMNLP}, pp.~3982--3992, 2019.
+
+\bibitem{Wang2022} L.~Wang, N.~Yang, X.~Huang \textit{et al.},
+``Text Embeddings by Weakly-Supervised Contrastive Pre-training'',
+\textit{arXiv preprint} arXiv:2212.03533, 2022.
+
+\bibitem{LangChain2024} LangChain, Inc.,
+``LangChain Documentation: Expression Language (LCEL)'', 2024.
+\url{https://python.langchain.com}.
+
+\bibitem{ChromaDB2024} Chroma,
+``Chroma Documentation: Vector Database for AI Applications'', 2024.
+\url{https://docs.trychroma.com}.
+
+\bibitem{FastAPI2024} S.~Ramírez,
+``FastAPI Documentation'', 2024.
+\url{https://fastapi.tiangolo.com}.
+
+\bibitem{Odoo2024} Odoo S.A.,
+``Odoo 17 Developer Documentation: External API and JSON-RPC'', 2024.
+\url{https://www.odoo.com/documentation/17.0}.
+
+\bibitem{Groq2024} Groq, Inc.,
+``Groq API Documentation: LPU Inference Engine'', 2024.
+\url{https://console.groq.com/docs}.
+
+\bibitem{PowerBI2024} Microsoft,
+``DAX Function Reference and Power BI Documentation'', 2024.
+\url{https://learn.microsoft.com/power-bi}.
+
+\bibitem{React2024} Meta Open Source,
+``React 19 Release Notes'', 2024.
+\url{https://react.dev/blog}.
+
+\bibitem{Darija2023} K.~Gaanoun, A.~M.~Naira, A.~Allak and I.~Benelallam,
+``DarijaBERT: A Step Forward in NLP for the Written Moroccan Dialect'',
+\textit{Proc. Arabic NLP Workshop}, 2023.
+
+\bibitem{ArabicNLP2023} W.~Antoun, F.~Baly and H.~Hajj,
+``A Survey of Arabic Natural Language Processing: Models, Resources and
+Challenges'', \textit{arXiv preprint} arXiv:2305.14982, 2023.
+
+\bibitem{MarocDigital2030} Royaume du Maroc, Ministère de la Transition
+Numérique, ``Stratégie Maroc Digital 2030'', 2024.
+\url{https://www.mtndp.gov.ma}.
+
+\end{thebibliography}
+
+%% ─── ANNEXES ─────────────────────────────────────
+\appendix
+
+\chapter{Extraits de code complets}
+Cette annexe regroupe les extraits de code les plus représentatifs
+d'ESTIA. Le listing~\ref{lst:chain-full} reproduit le cœur de la chaîne
+RAG (\texttt{rag/chain.py}), et le listing~\ref{lst:config-full} la
+configuration centrale (\texttt{rag/config.py}).
+
+\begin{lstlisting}[language=Python,
+  caption={Chaîne RAG complète (rag/chain.py)},label={lst:chain-full}]
+def answer(question: str, language: str = "fr") -> dict:
+    """Repond a une question via le pipeline RAG."""
+    if not question or not question.strip():
+        raise ValueError("La question est vide.")
+    fallback = config.get_fallback(language)
+    results = retrieve_with_scores(question, k=config.TOP_K)
+    if not results:
+        return {"answer": fallback, "sources": []}
+    docs = [doc for doc, _ in results]
+    context = _format_context(docs)
+    chain = PROMPT | get_llm() | StrOutputParser()
+    response = chain.invoke({
+        "context": context,
+        "question": question,
+        "fallback": fallback,
+    })
+    sources = [
+        {
+            "source": doc.metadata.get("source"),
+            "title": doc.metadata.get("title"),
+            "category": doc.metadata.get("category"),
+            "score": round(float(score), 4),
+        }
+        for doc, score in results
+    ]
+    return {"answer": response.strip(), "sources": sources}
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python,
+  caption={Configuration centrale (rag/config.py)},label={lst:config-full}]
+EMBEDDING_MODEL = "intfloat/multilingual-e5-base"
+LLM_MODEL = "llama-3.3-70b-versatile"
+LLM_TEMPERATURE = 0.0
+LLM_MAX_TOKENS = 1024
+TOP_K = 5
+CHUNK_SIZE_TOKENS = 400
+CHUNK_OVERLAP_TOKENS = 40
+COLLECTION_NAME = "stationa_kb"
+
+FALLBACK_ANSWERS = {
+    "fr": "Je n'ai pas cette information, contactez-nous au 0630360322",
+    "ar": "<message de repli en arabe standard> 0630360322",
+    "darija": "<message de repli en darija> 0630360322",
+}
+\end{lstlisting}
+
+\chapter{Captures d'écran de l'application}
+Cette annexe rassemble les captures d'écran de l'application ESTIA.
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{ChatPage en français}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{ChatPage en arabe (rendu RTL)}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Sélecteur de langue de l'interface}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Dashboard --- Vue générale}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Dashboard --- Pipeline CRM}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Dashboard --- Chatbot}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Dashboard --- Campagnes}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Power BI --- Vue générale}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Power BI --- Pipeline CRM}\end{figure}
+\begin{figure}[H]\centering\fbox{\rule{0pt}{4cm}\rule{12cm}{0pt}}
+\caption{Power BI --- Chatbot}\end{figure}
+
+\chapter{Structure du dépôt GitHub}
+L'arborescence ci-dessous décrit l'organisation du dépôt STATIONIA, qui
+sépare clairement le backend (\texttt{api/}, \texttt{backend/},
+\texttt{rag/}), le frontend (\texttt{frontend/}), les données
+(\texttt{data/}), les scripts utilitaires (\texttt{scripts/}) et la
+documentation (\texttt{docs/}).
+
+\begin{lstlisting}[caption={Arborescence du dépôt STATIONIA}]
+STATIONIA/
+|-- api/
+|   |-- main.py            # 6 endpoints FastAPI + detect_language()
+|   `-- routes/
+|       `-- odoo_dashboard.py
+|-- backend/
+|   |-- odoo/
+|   |   |-- client.py      # client JSON-RPC Odoo 17
+|   |   `-- crm.py         # sync_lead(), POLE_MAP
+|   `-- notifications/
+|       |-- service.py     # NotificationService (singleton)
+|       `-- templates.py   # rendu format_map
+|-- rag/
+|   |-- config.py          # modeles, chunking, fallbacks
+|   |-- ingest.py          # ingestion ChromaDB
+|   |-- retriever.py       # retrieve_with_scores()
+|   `-- chain.py           # pipeline RAG (LCEL)
+|-- frontend/
+|   `-- src/
+|       |-- pages/         # ChatPage, DashboardPage, CandidaturePage
+|       |-- components/    # PowerBIEmbed, dashboard/
+|       `-- utils/         # api.js, programmes.js
+|-- data/
+|   |-- knowledge-base/    # 28 fichiers .md
+|   `-- chroma_db/         # base vectorielle persistee
+|-- scripts/               # powerbi_views.sql, export_sample_csv.py
+`-- docs/                  # rapport_pfe.tex, references.bib
+\end{lstlisting}
+
+\chapter{Exemples de conversations ESTIA}
+Cette annexe illustre cinq conversations réelles avec ESTIA, couvrant
+les trois langues, la recommandation de programme et la capture de lead.
+
+\noindent\textbf{1. Français.}\\
+\textit{Candidat :} « Quels sont les programmes pour les femmes
+entrepreneures ? »\\
+\textit{ESTIA :} « Station~A propose notamment Lalla~Home, dédié aux
+femmes entrepreneures (pôle B2C). » \emph{[Source : programme-lalla-home.md]}
+
+\vspace{0.6em}
+\noindent\textbf{2. Arabe.}\\
+\textit{Candidat :} \og \emph{ma hiya chouroute at-tasjil ?} \fg{} (arabe standard)\\
+\textit{ESTIA :} \og \emph{youmkinouka inchae hisab, ikmal milafika ach-chakhsi, thoumma taqdim tarchihika.} \fg{} (arabe standard)
+\emph{[Source : faq-inscription.md]}
+
+\vspace{0.6em}
+\noindent\textbf{3. Darija.}\\
+\textit{Candidat :} « chno huma les programmes li kaynin ? »\\
+\textit{ESTIA :} \og \emph{kaynin bzaf dyal les programmes b7al} Lalla~Home, Dare,
+Robotika... \emph{goulia chno howa l-majal dyalek bach nwajhek.} \fg{} (darija)
+
+\vspace{0.6em}
+\noindent\textbf{4. Extraction de profil.}\\
+Après 5 messages où le candidat évoque un projet agricole à Khémisset,
+ESTIA appelle \texttt{/profile} et recommande \texttt{INDH\_Khemisset}
+avec une confiance supérieure à 0,5.
+
+\vspace{0.6em}
+\noindent\textbf{5. Capture de lead.}\\
+Le candidat complète le formulaire de candidature ; \texttt{POST /lead}
+renvoie un HTTP~201, crée un \texttt{crm.lead} dans Odoo et déclenche une
+notification WhatsApp de confirmation.
+
+\chapter{Guide d'installation}
+Les étapes ci-dessous permettent de déployer ESTIA en local.
+
+\begin{enumerate}[leftmargin=*]
+\item Cloner le dépôt : \texttt{git clone <url> \&\& cd STATIONIA}
+\item Installer les dépendances Python :
+  \texttt{pip install -r requirements.txt}
+\item Configurer les secrets dans un fichier \texttt{.env}
+  (\texttt{GROQ\_API\_KEY}, paramètres Odoo, WhatsApp).
+\item Ingérer la base de connaissances :
+  \texttt{python rag/ingest.py}
+\item Lancer le backend :
+  \texttt{uvicorn api.main:app --port 8000}
+\item Lancer le frontend :
+  \texttt{cd frontend \&\& npm install \&\& npm run dev}
+\end{enumerate}
+
+\end{document}

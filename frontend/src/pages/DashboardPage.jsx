@@ -1,363 +1,841 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+/**
+ * DashboardPage — STATIONIA dark analytics dashboard.
+ *
+ * ✅ All original API calls preserved (fetchDashboardStats, Leads, Predictions).
+ * ✅ Graceful degradation: mode démo (mocks) when Odoo is offline.
+ * ✅ 5 tabs: Vue générale | Pipeline CRM | Chatbot | Campagnes | Power BI.
+ * ✅ data-theme="dark" applies the dark CSS-variable overrides.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { RefreshCw, Users, TrendingUp, MessageSquare, Star, LogOut } from "lucide-react";
+
+import { useAuth } from "../context/AuthContext";
+
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
+  Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
-import AvatarSTIA from "../components/AvatarSTIA";
-import logo from "../assets/logo.png";
-import { API_URL } from "../utils/api";
 
-// Palette ESTIA (alignée sur index.css @theme).
-const ACCENT = "#E8611A";
-const TEAL = "#00A896";
-const BLUE = "#4A90D9";
-const POLE_COLORS = [ACCENT, TEAL, BLUE];
+import "../styles/dashboard.css";
 
-// Les 11 programmes (tokens) pour le sélecteur marketing.
-const PROGRAMMES = [
-  "Fikra", "CFYE", "Tamwil", "Wajed", "INDH", "Fundpreneur_INDH",
-  "Lalla_Home", "CraftPreneur", "BoostJob", "Robotika", "Digipreneur",
-];
-const SEGMENTS = [
-  "Femmes entrepreneurs", "Jeunes 18-35", "Artisans", "Chercheurs emploi", "Porteurs projets",
-];
-const CANAUX = ["WhatsApp", "Email", "SMS"];
+// ── Utilities & data ──────────────────────────────────────────────────────────
+import {
+  fetchDashboardLeads,
+  fetchDashboardPredictions,
+  fetchDashboardStats,
+} from "../utils/api";
+import {
+  PERIODES,
+  POLES,
+  POLE_JSON_KEY,
+  ACCENT,
+  BLUE,
+  TEAL,
+  label,
+  poleForProgramme,
+} from "../utils/programmes";
+import { MOCK_CHATBOT_SESSIONS, MOCK_LEADS, MOCK_PRED, MOCK_STATS } from "../utils/dashboardMocks";
 
-const TABS = [
-  { id: "analyse", icon: "📊", label: "Analyse" },
-  { id: "predictions", icon: "🔮", label: "Prédictions" },
-  { id: "marketing", icon: "📣", label: "Marketing IA" },
-];
+// ── New dark components ───────────────────────────────────────────────────────
+import { Sidebar }             from "../components/dashboard/Sidebar";
+import { KpiCard }             from "../components/dashboard/KpiCard";
+import { DashboardBarChart }   from "../components/dashboard/charts/BarChart";
+import { DashboardDonutChart } from "../components/dashboard/charts/DonutChart";
+import { SparkLine }           from "../components/dashboard/charts/SparkLine";
+import { LanguageStats }       from "../components/dashboard/LanguageStats";
+import { LeadsTable }          from "../components/dashboard/LeadsTable";
+import { LeadsManager }        from "../components/dashboard/LeadsManager";
 
-const label = (token) => (token || "").replace(/_/g, " ");
+// ── Existing dashboard components (preserved) ────────────────────────────────
+import { KpiTile, Tile }      from "../components/dashboard/Tile";
+import { SlicerBar }          from "../components/dashboard/SlicerBar";
+import { PoleDonut }          from "../components/dashboard/PoleDonut";
+import { ProgrammeBars }      from "../components/dashboard/ProgrammeBars";
+import { MonthlyArea }        from "../components/dashboard/MonthlyArea";
+import { WeeklyForecast }     from "../components/dashboard/WeeklyForecast";
+import { AlertsPanel }        from "../components/dashboard/AlertsPanel";
+import { MarketingGenerator } from "../components/dashboard/MarketingGenerator";
+import { CampaignSender }     from "../components/dashboard/CampaignSender";
+import { CampagnesTab }       from "../components/dashboard/CampagnesTab";
 
-// --- Données mockées (mode démo si Odoo hors ligne) -------------------------
-const MOCK_STATS = {
-  total_leads: 247,
-  leads_par_pole: { B2G: 120, B2B_B2C: 85, Twiza: 42 },
-  leads_par_programme: {
-    Fikra: 60, CFYE: 30, Tamwil: 25, Wajed: 20, INDH: 35, Fundpreneur_INDH: 15,
-    Lalla_Home: 22, CraftPreneur: 18, BoostJob: 12, Robotika: 10, Digipreneur: 8,
-  },
-  leads_par_mois: [
-    { mois: "Janvier 2026", count: 28 }, { mois: "Février 2026", count: 41 },
-    { mois: "Mars 2026", count: 53 }, { mois: "Avril 2026", count: 47 },
-    { mois: "Mai 2026", count: 78 },
+// ── Constants ─────────────────────────────────────────────────────────────────
+const FILTRES_INIT = { pole: null, programme: null, periode: "tout" };
+
+/** Mock chatbot stats — replaced by real API when /chatbot endpoint is added. */
+const MOCK_CHATBOT = {
+  sessions:      { fr: 29, ar: 17, darija: 4 },
+  totalSessions: 50,
+  avgMessages:   6.4,
+  dailyData: [
+    { value: 3 }, { value: 5 }, { value: 4 }, { value: 8 }, { value: 6 },
+    { value: 9 }, { value: 7 }, { value: 11 }, { value: 8 }, { value: 10 },
+    { value: 12 }, { value: 9 }, { value: 14 }, { value: 11 },
   ],
-  taux_conversion: 0.23,
-};
-const MOCK_LEADS = [
-  { nom: "Fatima Zahra", programme: "Lalla Home", pole: "B2G", date: "2026-06-04", statut: "Qualifié par ESTIA" },
-  { nom: "Youssef El Amrani", programme: "Fikra", pole: "B2G", date: "2026-06-04", statut: "Nouveau lead" },
-  { nom: "Coopérative Tissus", programme: "CraftPreneur", pole: "Twiza", date: "2026-06-03", statut: "Inscrit au programme" },
-  { nom: "Salma Bennani", programme: "Digipreneur", pole: "B2B/B2C", date: "2026-06-03", statut: "En cours de traitement" },
-  { nom: "Karim Idrissi", programme: "BoostJob", pole: "B2B/B2C", date: "2026-06-02", statut: "Converti" },
-];
-const MOCK_PRED = {
-  prevision_semaine_prochaine: 64,
-  programme_en_hausse: { programme: "Lalla Home", croissance: 9 },
-  taux_conversion_prevu: 0.23,
-  tendance_mensuelle: MOCK_STATS.leads_par_mois,
-  alertes: [{ niveau: "vert", message: "Tendance saine, aucun signal d'alerte." }],
 };
 
-// --- Petits composants -------------------------------------------------------
-function KpiCard({ value, title, color }) {
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function dansPeriode(dateStr, periode) {
+  const p = PERIODES.find((x) => x.id === periode);
+  if (!p?.jours || !dateStr) return true;
+  const limite = new Date();
+  limite.setDate(limite.getDate() - p.jours);
+  return new Date(dateStr) >= limite;
+}
+
+function calcTendance(leadsParSemaine) {
+  const counts = (leadsParSemaine || []).map((s) => s.count || 0);
+  if (counts.length < 8) return null;
+  const recent   = counts.slice(-4).reduce((a, b) => a + b, 0);
+  const precedent = counts.slice(-8, -4).reduce((a, b) => a + b, 0);
+  if (!precedent) return null;
+  const pct = Math.round(((recent - precedent) / precedent) * 100);
+  return { dir: pct > 0 ? "up" : pct < 0 ? "down" : "flat", pct };
+}
+
+// ── Sub-page components ────────────────────────────────────────────────────────
+
+function VueGenerale({
+  stats, leads, leadsLoading, barData, pieData, lineData, tendance,
+  tauxPct, programmeTop, filters, patchFilters, onSelectBar,
+}) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-      <p className="text-3xl font-extrabold" style={{ color }}>{value}</p>
-      <p className="mt-1 text-sm text-muted">{title}</p>
+    <div className="space-y-5">
+      {/* Slicer */}
+      <SlicerBar filters={filters} onChange={patchFilters} onClear={() => patchFilters(FILTRES_INIT)} />
+
+      {/* KPI grid — 2 cols mobile, 4 cols desktop */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          icon={Users}
+          label="Total Leads"
+          value={stats.total_leads}
+          trend={tendance?.pct ?? null}
+          trendUp={tendance?.dir === "up"}
+        />
+        <KpiCard
+          icon={TrendingUp}
+          label="Taux de conversion"
+          value={`${tauxPct} %`}
+          trend={tauxPct >= 20 ? 4 : -8}
+          trendUp={tauxPct >= 20}
+        />
+        <KpiCard
+          icon={MessageSquare}
+          label="Sessions chatbot"
+          value={MOCK_CHATBOT.totalSessions}
+          trend={12}
+          trendUp
+        />
+        <KpiCard
+          icon={Star}
+          label="Top programme"
+          value={programmeTop}
+          accent
+        />
+      </div>
+
+      {/* Charts row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2">
+          <DashboardBarChart
+            data={barData}
+            selected={filters.programme}
+            onSelect={(tok) => onSelectBar(tok)}
+          />
+        </div>
+        <div>
+          <DashboardDonutChart data={pieData} />
+        </div>
+      </div>
+
+      {/* Leads table + language stats */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <LeadsTable leads={leads} loading={leadsLoading} />
+        <div className="flex flex-col gap-4 h-full">
+          <LanguageStats
+            sessions={MOCK_CHATBOT.sessions}
+            avgMessages={MOCK_CHATBOT.avgMessages}
+          />
+          <MonthlyArea data={lineData} />
+        </div>
+      </div>
     </div>
   );
 }
 
-const ALERT_STYLE = {
-  rouge: { bg: "#FDECEC", border: "#E5484D", text: "#B42318", dot: "#E5484D", icon: "🔴" },
-  orange: { bg: "#FFF4E5", border: "#E8611A", text: "#B45309", dot: "#E8611A", icon: "🟠" },
-  vert: { bg: "#E6F7F0", border: "#00C896", text: "#067647", dot: "#00C896", icon: "🟢" },
+function PipelineCRM({
+  barData, pieData, predictions, tendance, filters, patchFilters, onSelectBar,
+}) {
+  return (
+    <div className="space-y-5">
+      <SlicerBar
+        filters={filters}
+        onChange={patchFilters}
+        onClear={() => patchFilters(FILTRES_INIT)}
+      />
+      <div className="grid grid-cols-12 gap-4">
+        <div className="col-span-12 lg:col-span-8">
+          <ProgrammeBars
+            data={barData}
+            selected={filters.programme}
+            onSelect={onSelectBar}
+          />
+        </div>
+        <div className="col-span-12 lg:col-span-4">
+          <PoleDonut
+            data={pieData}
+            selected={filters.pole}
+            onSelect={(pole) => patchFilters({ pole })}
+          />
+        </div>
+        <div className="col-span-12 lg:col-span-8">
+          <WeeklyForecast
+            data={predictions.leads_par_semaine || []}
+            prevision={predictions.prevision_semaine_prochaine || 0}
+          />
+        </div>
+        <div className="col-span-12 lg:col-span-4 space-y-3">
+          <KpiTile
+            title="Prévision S+1"
+            value={predictions.prevision_semaine_prochaine ?? "—"}
+            color={ACCENT}
+            trend={tendance}
+          />
+          <KpiTile
+            title="Programme en hausse"
+            value={predictions.programme_en_hausse?.programme || "—"}
+            color={TEAL}
+          />
+          <KpiTile
+            title="Taux de conversion prévu"
+            value={`${Math.round((predictions.taux_conversion_prevu || 0) * 100)} %`}
+            color={BLUE}
+          />
+        </div>
+        <div className="col-span-12">
+          <AlertsPanel alertes={predictions.alertes} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Chatbot tab helpers ────────────────────────────────────────────────────────
+
+const LANG_BADGE = {
+  fr:     { label: "FR",     bg: "rgba(55,138,221,0.15)",  color: "#378ADD" },
+  ar:     { label: "AR",     bg: "rgba(243,156,18,0.15)",  color: "#F39C12" },
+  darija: { label: "Darija", bg: "rgba(29,158,117,0.15)",  color: "#1D9E75" },
 };
 
-function AlertItem({ niveau, message }) {
-  const s = ALERT_STYLE[niveau] || ALERT_STYLE.vert;
+function LangBadge({ langue }) {
+  const s = LANG_BADGE[langue] ?? { label: langue, bg: "rgba(100,116,139,0.15)", color: "#94a3b8" };
+  return (
+    <span
+      className="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap"
+      style={{ background: s.bg, color: s.color }}
+    >
+      {s.label}
+    </span>
+  );
+}
+
+function ChatbotTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
   return (
     <div
-      className="flex items-center gap-3 rounded-lg border px-4 py-3 text-sm"
-      style={{ background: s.bg, borderColor: s.border, color: s.text }}
+      style={{
+        background: "#0f1117",
+        border: "1px solid #2a2f3e",
+        borderRadius: 8,
+        padding: "8px 12px",
+        fontSize: 12,
+      }}
     >
-      <span>{s.icon}</span>
-      <span className="font-medium">{message}</span>
+      <p style={{ color: "#94a3b8", marginBottom: 4, fontSize: 11 }}>
+        {payload[0].payload.programme}
+      </p>
+      <p style={{ color: "#378ADD", fontWeight: 700 }}>{payload[0].value} sessions</p>
     </div>
   );
 }
 
-/**
- * Page /dashboard — tableau de bord ESTIA (Analyse, Prédictions, Marketing IA).
- * Dégradation gracieuse : si l'API Odoo est hors ligne, affiche des données mockées
- * avec un badge « Mode démo ».
- */
-function DashboardPage() {
-  const [tab, setTab] = useState("analyse");
-  const [loading, setLoading] = useState(true);
-  const [demo, setDemo] = useState(false);
-  const [stats, setStats] = useState(MOCK_STATS);
-  const [leads, setLeads] = useState(MOCK_LEADS);
-  const [predictions, setPredictions] = useState(MOCK_PRED);
+function ChatbotSessionsTable({ sessions }) {
+  const HEADERS = ["Session ID", "Langue", "Programme détecté", "Messages", "Ville", "Date"];
+  return (
+    <Tile title="Sessions récentes" bodyClass="flex flex-col" className="h-full">
+      <div className="overflow-x-auto -mx-1">
+        <table className="w-full text-left min-w-[540px]">
+          <thead>
+            <tr style={{ borderBottom: "1px solid var(--db-border)" }}>
+              {HEADERS.map((h) => (
+                <th
+                  key={h}
+                  className="px-3 py-2 text-[10px] font-semibold uppercase tracking-widest"
+                  style={{ color: "var(--db-text-hint)" }}
+                >
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sessions.map((s) => (
+              <tr
+                key={s.session_id}
+                className="transition-colors"
+                style={{ borderBottom: "1px solid var(--db-border)" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--db-surface-hover)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                <td
+                  className="px-3 py-2.5 font-mono text-[11px]"
+                  style={{ color: "var(--db-text-muted)" }}
+                >
+                  …{s.session_id.slice(-8)}
+                </td>
+                <td className="px-3 py-2.5">
+                  <LangBadge langue={s.langue} />
+                </td>
+                <td
+                  className="px-3 py-2.5 text-[12px]"
+                  style={{ color: "var(--db-text)" }}
+                >
+                  {s.programme_detecte || "—"}
+                </td>
+                <td
+                  className="px-3 py-2.5 text-[12px] tabular-nums text-right"
+                  style={{ color: "var(--db-text-muted)" }}
+                >
+                  {s.messages}
+                </td>
+                <td
+                  className="px-3 py-2.5 text-[12px]"
+                  style={{ color: "var(--db-text-hint)" }}
+                >
+                  {s.ville || "—"}
+                </td>
+                <td
+                  className="px-3 py-2.5 text-[11px] tabular-nums"
+                  style={{ color: "var(--db-text-hint)" }}
+                >
+                  {s.date}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Tile>
+  );
+}
 
-  // Chargement initial des trois sources (avec repli mock en cas d'indisponibilité).
+function ChatbotProgrammeChart({ sessions }) {
+  const data = useMemo(() => {
+    const counts = {};
+    sessions.forEach((s) => {
+      if (s.programme_detecte) {
+        counts[s.programme_detecte] = (counts[s.programme_detecte] || 0) + 1;
+      }
+    });
+    return Object.entries(counts)
+      .map(([programme, count]) => ({ programme, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [sessions]);
+
+  return (
+    <Tile title="Top programmes détectés par le chatbot" className="h-full">
+      <ResponsiveContainer width="100%" height={Math.max(220, data.length * 38 + 24)}>
+        <BarChart
+          data={data}
+          layout="vertical"
+          margin={{ top: 0, right: 20, left: 0, bottom: 0 }}
+        >
+          <CartesianGrid horizontal={false} stroke="#2a2f3e" strokeDasharray="3 3" />
+          <XAxis
+            type="number"
+            allowDecimals={false}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: "#64748b", fontSize: 11 }}
+          />
+          <YAxis
+            type="category"
+            dataKey="programme"
+            width={110}
+            axisLine={false}
+            tickLine={false}
+            tick={{ fill: "#94a3b8", fontSize: 11 }}
+          />
+          <Tooltip content={<ChatbotTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
+          <Bar
+            dataKey="count"
+            fill="#378ADD"
+            radius={[0, 4, 4, 0]}
+            isAnimationActive
+            animationDuration={700}
+            animationEasing="ease-out"
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </Tile>
+  );
+}
+
+function ChatbotTab() {
+  return (
+    <div className="space-y-5">
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiCard
+          icon={MessageSquare}
+          label="Sessions totales"
+          value={MOCK_CHATBOT.totalSessions}
+          trend={12}
+          trendUp
+        />
+        <KpiCard
+          label="Langue majoritaire"
+          value="Français"
+          icon={MessageSquare}
+        />
+        <KpiCard
+          label="Avg messages / session"
+          value={MOCK_CHATBOT.avgMessages.toFixed(1)}
+          icon={MessageSquare}
+          accent
+        />
+        <KpiCard
+          label="Leads capturés"
+          value="10"
+          trend={8}
+          trendUp
+          icon={Users}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Language bars */}
+        <LanguageStats
+          sessions={MOCK_CHATBOT.sessions}
+          avgMessages={MOCK_CHATBOT.avgMessages}
+        />
+
+        {/* Daily volume sparkline */}
+        <div
+          className="db-card rounded-xl border p-4"
+          style={{
+            background:   "var(--db-surface)",
+            borderColor:  "var(--db-border)",
+          }}
+        >
+          <p
+            className="text-[11px] font-semibold uppercase tracking-widest mb-1"
+            style={{ color: "var(--db-text-muted)" }}
+          >
+            Volume journalier
+          </p>
+          <p
+            className="text-xs mb-4"
+            style={{ color: "var(--db-text-hint)" }}
+          >
+            Sessions chatbot ESTIA — 14 derniers jours
+          </p>
+          <SparkLine
+            data={MOCK_CHATBOT.dailyData}
+            color="#378ADD"
+            height={120}
+          />
+          <div
+            className="flex justify-between text-[10px] mt-2"
+            style={{ color: "var(--db-text-hint)" }}
+          >
+            <span>J-14</span>
+            <span>Aujourd'hui</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Sessions table + programme chart */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <ChatbotSessionsTable sessions={MOCK_CHATBOT_SESSIONS} />
+        <ChatbotProgrammeChart sessions={MOCK_CHATBOT_SESSIONS} />
+      </div>
+    </div>
+  );
+}
+
+// CampagnesTab is now the full 3-section component imported above.
+
+function PowerBITab() {
+  const powerBiUrl = import.meta.env.VITE_POWERBI_EMBED_URL;
+
+  return (
+    <div className="w-full h-[calc(100vh-130px)] flex flex-col gap-4 animate-fadeIn">
+      
+      {/* Surface principale avec effet de profondeur */}
+      <div 
+        className="flex-1 w-full rounded-2xl overflow-hidden relative shadow-[0_0_40px_rgba(0,0,0,0.5)] border transition-all duration-500"
+        style={{ 
+          background: "#090b10", // Surface ultra sombre pour masquer le chargement
+          borderColor: "rgba(255, 255, 255, 0.05)",
+          // Effet de lueur subtile sur les bords
+          boxShadow: "inset 0 0 20px rgba(0,0,0,0.8), 0 4px 20px rgba(0,0,0,0.4)"
+        }}
+      >
+        {powerBiUrl ? (
+          <iframe
+            title="STATIONIA Power BI Analytics"
+            src={powerBiUrl}
+            frameBorder="0"
+            className="w-full h-full absolute inset-0 opacity-0 animate-delayedFadeIn"
+            scrolling="no" 
+            style={{
+              border: "none",
+              // Le filtre suivant peut aider à harmoniser les couleurs si besoin
+              filter: "contrast(1.05) brightness(1.02)",
+            }}
+            onLoad={(e) => e.target.classList.remove('opacity-0')}
+            allowFullScreen={true}
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full">
+            <RefreshCw className="animate-spin text-amber-500/20 w-12 h-12" />
+          </div>
+        )}
+      </div>
+
+      {/* Barre de statut "Service Live" */}
+      <div 
+        className="rounded-xl border px-4 py-2 flex items-center justify-between"
+        style={{ 
+          background: "rgba(255, 255, 255, 0.02)", 
+          borderColor: "rgba(255, 255, 255, 0.05)",
+          backdropFilter: "blur(10px)"
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+          <span className="text-[10px] font-bold tracking-widest uppercase text-amber-500/80">
+            Interface Analytique Décisionnelle — Station A
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] text-gray-500 font-mono">ID: e3ec28...64</span>
+          <div className="h-3 w-[1px] bg-gray-800" />
+          <span className="text-[10px] text-gray-500">Mise à jour: Temps réel</span>
+        </div>
+      </div>
+
+    </div>
+  );
+}
+// ── Main page ─────────────────────────────────────────────────────────────────
+
+function DashboardPage() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const handleLogout = useCallback(() => {
+    logout();
+    navigate("/login", { replace: true });
+  }, [logout, navigate]);
+
+  const [tab,          setTab]          = useState("vue-generale");
+  const [loading,      setLoading]      = useState(true);
+  const [leadsLoading, setLeadsLoading] = useState(false);
+  const [demo,         setDemo]         = useState(false);
+  const [stats,        setStats]        = useState(MOCK_STATS);
+  const [rawLeads,     setRawLeads]     = useState(MOCK_LEADS);
+  const [predictions,  setPredictions]  = useState(MOCK_PRED);
+  const [filters,      setFilters]      = useState(FILTRES_INIT);
+  const [updatedAt,    setUpdatedAt]    = useState(null);
+  const [reloadKey,    setReloadKey]    = useState(0);
+  const [generated,    setGenerated]    = useState(null);
+
+  // ── Data fetching: stats + predictions ────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
-    async function load() {
+    (async () => {
+      setLoading(true);
       try {
-        const [s, l, p] = await Promise.all([
-          fetch(`${API_URL}/dashboard/stats`).then((r) => r.json()),
-          fetch(`${API_URL}/dashboard/leads?limite=20`).then((r) => r.json()),
-          fetch(`${API_URL}/dashboard/predictions`).then((r) => r.json()),
+        const [s, p] = await Promise.all([
+          fetchDashboardStats(),
+          fetchDashboardPredictions(),
         ]);
         if (cancelled) return;
         const offline = !s?.odoo_disponible;
         setDemo(offline);
         setStats(offline ? MOCK_STATS : s);
-        setLeads(offline || !l?.leads?.length ? MOCK_LEADS : l.leads);
         setPredictions(offline ? MOCK_PRED : p);
       } catch {
-        if (cancelled) return;
-        setDemo(true);
-        setStats(MOCK_STATS);
-        setLeads(MOCK_LEADS);
-        setPredictions(MOCK_PRED);
+        if (!cancelled) {
+          setDemo(true);
+          setStats(MOCK_STATS);
+          setPredictions(MOCK_PRED);
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setUpdatedAt(new Date());
+          setLoading(false);
+        }
       }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    })();
+    return () => { cancelled = true; };
+  }, [reloadKey]);
 
-  // Données dérivées pour les graphiques.
-  const barData = useMemo(
-    () =>
-      Object.entries(stats.leads_par_programme || {}).map(([k, v]) => ({
-        programme: label(k),
-        leads: v,
-      })),
-    [stats]
-  );
+  // ── Data fetching: leads (real mode only) ─────────────────────────────────
+  useEffect(() => {
+    if (demo) return undefined;
+    let cancelled = false;
+    (async () => {
+      setLeadsLoading(true);
+      try {
+        const res = await fetchDashboardLeads({
+          limite:     50,
+          pole:       filters.pole,
+          programme:  filters.programme,
+        });
+        if (!cancelled) setRawLeads(res?.leads?.length ? res.leads : MOCK_LEADS);
+      } catch {
+        if (!cancelled) setRawLeads(MOCK_LEADS);
+      } finally {
+        if (!cancelled) setLeadsLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [demo, filters.pole, filters.programme, reloadKey]);
+
+  // ── Derived data ──────────────────────────────────────────────────────────
+  const leads = useMemo(() => {
+    const source = demo
+      ? MOCK_LEADS.filter((l) => {
+          if (filters.pole      && l.pole !== filters.pole) return false;
+          if (filters.programme && l.programme.replace(/ /g, "_") !== filters.programme) return false;
+          return true;
+        })
+      : rawLeads;
+    return source.filter((l) => dansPeriode(l.date, filters.periode));
+  }, [demo, rawLeads, filters]);
+
   const pieData = useMemo(() => {
     const p = stats.leads_par_pole || {};
-    return [
-      { name: "B2G", value: p.B2G || 0 },
-      { name: "B2B/B2C", value: p.B2B_B2C || 0 },
-      { name: "Twiza", value: p.Twiza || 0 },
-    ];
+    return POLES.map((nom) => ({ name: nom, value: p[POLE_JSON_KEY[nom]] || 0 }));
   }, [stats]);
+
+  const barData = useMemo(() => {
+    const entries = Object.entries(stats.leads_par_programme || {});
+    return entries
+      .filter(([tok]) => !filters.pole || poleForProgramme(tok) === filters.pole)
+      .map(([tok, cnt]) => ({ token: tok, programme: label(tok), leads: cnt }))
+      .sort((a, b) => b.leads - a.leads);
+  }, [stats, filters.pole]);
+
   const lineData = useMemo(
-    () => (predictions.tendance_mensuelle || stats.leads_par_mois || []).map((m) => ({
-      mois: m.mois,
-      leads: m.count,
-    })),
+    () =>
+      (predictions.tendance_mensuelle || stats.leads_par_mois || []).map((m) => ({
+        mois:  m.mois,
+        leads: m.count,
+      })),
     [predictions, stats]
   );
 
-  // KPI dérivés.
-  const today = new Date().toISOString().slice(0, 10);
-  const leadsAujourdhui = demo ? 12 : leads.filter((l) => l.date === today).length;
+  const tendance = useMemo(
+    () => calcTendance(predictions.leads_par_semaine),
+    [predictions]
+  );
+
   const programmeTop = useMemo(() => {
     const entries = Object.entries(stats.leads_par_programme || {});
     if (!entries.length) return "—";
     return label(entries.reduce((a, b) => (b[1] > a[1] ? b : a))[0]);
   }, [stats]);
+
   const tauxPct = Math.round((stats.taux_conversion || 0) * 100);
 
-  return (
-    <div className="flex min-h-screen bg-bg-soft text-text">
-      {/* ----------------------- Sidebar ----------------------- */}
-      <aside className="sticky top-0 flex h-screen w-16 flex-col items-center gap-2 bg-navy py-6 sm:w-56 sm:items-stretch sm:px-4">
-        <div className="mb-6 flex items-center justify-center gap-2 sm:justify-start">
-          <AvatarSTIA size={28} />
-          <img
-            src={logo}
-            alt="Station A"
-            className="hidden h-7 w-auto brightness-0 invert sm:inline-block"
-          />
-        </div>
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-              tab === t.id ? "bg-accent text-white" : "text-white/70 hover:bg-white/10"
-            }`}
-          >
-            <span className="text-lg">{t.icon}</span>
-            <span className="hidden sm:inline">{t.label}</span>
-          </button>
-        ))}
-        <Link
-          to="/"
-          className="mt-auto flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/60 transition-colors hover:bg-white/10"
-        >
-          <span className="text-lg">←</span>
-          <span className="hidden sm:inline">Accueil</span>
-        </Link>
-      </aside>
+  const patchFilters = useCallback(
+    (patch) => setFilters((f) => ({ ...f, ...patch })),
+    []
+  );
+  const onSelectBar = useCallback(
+    (tok) => patchFilters({ programme: tok }),
+    [patchFilters]
+  );
+  const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
 
-      {/* ----------------------- Contenu ----------------------- */}
-      <div className="flex-1">
-        {/* Header */}
-        <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-3.5">
-          <div className="flex items-center gap-3">
-            <AvatarSTIA size={28} />
-            <img src={logo} alt="Station A" className="h-7 w-auto" />
-            <span className="text-sm font-medium text-muted">— Dashboard ESTIA</span>
+  // ── Render ────────────────────────────────────────────────────────────────
+  return (
+    <div
+      data-theme="dark"
+      className="flex min-h-screen"
+      style={{ background: "var(--db-bg)", color: "var(--db-text)" }}
+    >
+      <Sidebar activeTab={tab} onTabChange={setTab} />
+
+      {/* Main area — offset left on desktop, extra bottom padding on mobile for bottom nav */}
+      <div className="flex-1 min-w-0 md:ml-[200px] pb-16 md:pb-0">
+
+        {/* ── Topbar ─────────────────────────────────────────────── */}
+        <header
+          className="sticky top-0 z-30 flex items-center justify-between gap-3 px-5 py-3"
+          style={{
+            background:   "var(--db-surface)",
+            borderBottom: "1px solid var(--db-border)",
+          }}
+        >
+          {/* Left — spacer for mobile hamburger */}
+          <div className="flex items-center gap-2 md:gap-0">
+            <span className="md:hidden w-8" />
+            <div className="flex items-center gap-2">
+              <span
+                className="font-semibold text-[15px]"
+                style={{ color: "var(--db-text)" }}
+              >
+                {{
+                  "vue-generale": "Vue Générale",
+                  leads:          "Leads",
+                  pipeline:       "Pipeline CRM",
+                  chatbot:        "Chatbot ESTIA",
+                  campagnes:      "Campagnes Marketing",
+                  powerbi:        "Power BI",
+                }[tab] ?? "Dashboard"}
+              </span>
+              {/* Live badge */}
+              <span
+                className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                style={{
+                  background: "rgba(74,222,128,0.12)",
+                  color:      "var(--db-success)",
+                }}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{ background: "var(--db-success)" }}
+                />
+                Live
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+
+          {/* Right — meta + controls */}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
             {demo && (
-              <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+              <span
+                className="hidden sm:inline rounded-full px-3 py-1 text-xs font-semibold"
+                style={{
+                  background: "rgba(243,156,18,0.12)",
+                  color:      "var(--db-accent)",
+                }}
+              >
                 Mode démo
               </span>
             )}
-            <span className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-success" /> Temps réel
-            </span>
+            {updatedAt && (
+              <span
+                className="hidden sm:inline text-[11px]"
+                style={{ color: "var(--db-text-hint)" }}
+              >
+                {updatedAt.toLocaleDateString("fr-FR", {
+                  day:   "2-digit",
+                  month: "short",
+                })}
+                {" · "}
+                {updatedAt.toLocaleTimeString("fr-FR", {
+                  hour:   "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={refresh}
+              className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+              style={{
+                borderColor: "var(--db-border)",
+                color:       "var(--db-text-muted)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = "var(--db-accent)";
+                e.currentTarget.style.color       = "var(--db-accent)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "var(--db-border)";
+                e.currentTarget.style.color       = "var(--db-text-muted)";
+              }}
+            >
+              <RefreshCw size={12} />
+              <span className="hidden sm:inline">Actualiser</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+              style={{
+                borderColor: "var(--db-border)",
+                color:       "var(--db-text-muted)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = "var(--db-danger, #f87171)";
+                e.currentTarget.style.color       = "var(--db-danger, #f87171)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = "var(--db-border)";
+                e.currentTarget.style.color       = "var(--db-text-muted)";
+              }}
+            >
+              <LogOut size={12} />
+              <span className="hidden sm:inline">Déconnexion</span>
+            </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-6 py-8">
+        {/* ── Content ────────────────────────────────────────────── */}
+        <main className="mx-auto w-full max-w-7xl px-4 sm:px-5 py-5">
           {loading ? (
-            <p className="text-sm text-muted">Chargement du tableau de bord…</p>
-          ) : tab === "analyse" ? (
-            <>
-              {/* KPI */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <KpiCard value={stats.total_leads} title="Total leads" color={ACCENT} />
-                <KpiCard value={leadsAujourdhui} title="Leads aujourd'hui" color="#00C896" />
-                <KpiCard value={`${tauxPct} %`} title="Taux de conversion" color={BLUE} />
-                <KpiCard value={programmeTop} title="Programme top" color={ACCENT} />
-              </div>
-
-              {/* Graphiques */}
-              <div className="mt-6 grid gap-6 lg:grid-cols-3">
-                <div className="rounded-xl border border-border bg-surface p-5 shadow-sm lg:col-span-2">
-                  <h3 className="mb-4 text-sm font-semibold text-text">Leads par programme</h3>
-                  <ResponsiveContainer width="100%" height={280}>
-                    <BarChart data={barData} margin={{ top: 4, right: 8, left: -16, bottom: 40 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-                      <XAxis dataKey="programme" angle={-35} textAnchor="end" height={60} tick={{ fontSize: 11 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                      <Tooltip />
-                      <Bar dataKey="leads" fill={ACCENT} radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-                  <h3 className="mb-4 text-sm font-semibold text-text">Répartition par pôle</h3>
-                  <ResponsiveContainer width="100%" height={280}>
-                    <PieChart>
-                      <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="45%" outerRadius={80} label>
-                        {pieData.map((entry, i) => (
-                          <Cell key={entry.name} fill={POLE_COLORS[i % POLE_COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Tableau leads récents */}
-              <div className="mt-6 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-                <h3 className="border-b border-border px-5 py-4 text-sm font-semibold text-text">
-                  Leads récents
-                </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-surface-2 text-xs uppercase text-muted-2">
-                      <tr>
-                        <th className="px-5 py-3">Nom</th>
-                        <th className="px-5 py-3">Programme</th>
-                        <th className="px-5 py-3">Pôle</th>
-                        <th className="px-5 py-3">Date</th>
-                        <th className="px-5 py-3">Statut Odoo</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {leads.map((l, i) => (
-                        <tr key={i} className="border-t border-border">
-                          <td className="px-5 py-3 font-medium text-text">{l.nom}</td>
-                          <td className="px-5 py-3 text-muted">{l.programme}</td>
-                          <td className="px-5 py-3">
-                            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
-                              {l.pole}
-                            </span>
-                          </td>
-                          <td className="px-5 py-3 text-muted-2">{l.date}</td>
-                          <td className="px-5 py-3 text-muted">{l.statut}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </>
-          ) : tab === "predictions" ? (
-            <>
-              <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-                <h3 className="mb-4 text-sm font-semibold text-text">Tendance des leads par mois</h3>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={lineData} margin={{ top: 4, right: 16, left: -16, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
-                    <XAxis dataKey="mois" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="leads" stroke={ACCENT} strokeWidth={3} dot={{ r: 4 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                <KpiCard
-                  value={predictions.prevision_semaine_prochaine ?? "—"}
-                  title="Leads semaine prochaine (prévision)"
-                  color={ACCENT}
-                />
-                <KpiCard
-                  value={predictions.programme_en_hausse?.programme || "—"}
-                  title="Programme en hausse"
-                  color={TEAL}
-                />
-                <KpiCard
-                  value={`${Math.round((predictions.taux_conversion_prevu || 0) * 100)} %`}
-                  title="Taux de conversion prévu"
-                  color={BLUE}
-                />
-              </div>
-
-              <div className="mt-6 space-y-3">
-                <h3 className="text-sm font-semibold text-text">Alertes</h3>
-                {(predictions.alertes || []).map((a, i) => (
-                  <AlertItem key={i} niveau={a.niveau} message={a.message} />
-                ))}
-              </div>
-            </>
+            <LoadingScreen />
           ) : (
-            <MarketingTab />
+            <>
+              {tab === "vue-generale" && (
+                <VueGenerale
+                  stats={stats}
+                  leads={leads}
+                  leadsLoading={leadsLoading}
+                  barData={barData}
+                  pieData={pieData}
+                  lineData={lineData}
+                  tendance={tendance}
+                  tauxPct={tauxPct}
+                  programmeTop={programmeTop}
+                  filters={filters}
+                  patchFilters={patchFilters}
+                  onSelectBar={onSelectBar}
+                />
+              )}
+
+              {tab === "leads" && <LeadsManager demo={demo} />}
+
+              {tab === "pipeline" && (
+                <PipelineCRM
+                  barData={barData}
+                  pieData={pieData}
+                  predictions={predictions}
+                  tendance={tendance}
+                  filters={filters}
+                  patchFilters={patchFilters}
+                  onSelectBar={onSelectBar}
+                />
+              )}
+
+              {tab === "chatbot" && <ChatbotTab />}
+
+              {tab === "campagnes" && (
+                <CampagnesTab
+                  generated={generated}
+                  setGenerated={setGenerated}
+                />
+              )}
+
+              {tab === "powerbi" && <PowerBITab />}
+            </>
           )}
         </main>
       </div>
@@ -365,136 +843,23 @@ function DashboardPage() {
   );
 }
 
-// --- Onglet Marketing IA -----------------------------------------------------
-function MarketingTab() {
-  const [segment, setSegment] = useState(SEGMENTS[0]);
-  const [programme, setProgramme] = useState(PROGRAMMES[0]);
-  const [canal, setCanal] = useState(CANAUX[0]);
-  const [result, setResult] = useState(null);
-  const [generating, setGenerating] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const selectClass =
-    "w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm text-text focus:border-accent focus:outline-none";
-
-  const handleGenerate = async () => {
-    setGenerating(true);
-    setResult(null);
-    setCopied(false);
-    try {
-      const res = await fetch(`${API_URL}/dashboard/marketing/message`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ segment, programme, canal }),
-      });
-      setResult(await res.json());
-    } catch {
-      setResult({
-        objet: "Service indisponible",
-        message: "Impossible de joindre ESTIA pour le moment. Réessayez dans un instant.",
-        cta: "Réessayer",
-        source: "demo",
-      });
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  const handleCopy = () => {
-    if (!result) return;
-    navigator.clipboard?.writeText(result.message || "");
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
+function LoadingScreen() {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      {/* Formulaire */}
-      <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <h3 className="text-base font-semibold text-text">Générateur de message marketing</h3>
-        <p className="mt-1 text-sm text-muted">
-          ESTIA rédige un message adapté à votre segment, programme et canal.
-        </p>
-
-        <div className="mt-5 space-y-4">
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-muted">Segment</label>
-            <select className={selectClass} value={segment} onChange={(e) => setSegment(e.target.value)}>
-              {SEGMENTS.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-muted">Programme cible</label>
-            <select className={selectClass} value={programme} onChange={(e) => setProgramme(e.target.value)}>
-              {PROGRAMMES.map((p) => (
-                <option key={p} value={p}>{label(p)}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-muted">Canal</label>
-            <select className={selectClass} value={canal} onChange={(e) => setCanal(e.target.value)}>
-              {CANAUX.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={generating}
-            className="w-full rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
-          >
-            {generating ? "Génération…" : "Générer avec ESTIA →"}
-          </button>
-        </div>
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((i) => (
+          <KpiCard key={i} isLoading />
+        ))}
       </div>
-
-      {/* Résultat */}
-      <div className="rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <div className="mb-3 flex items-center gap-2">
-          <AvatarSTIA size={28} />
-          <span className="text-sm font-bold text-accent">Message proposé par ESTIA</span>
-          {result?.source === "demo" && (
-            <span className="ml-auto rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-              Mode démo
-            </span>
-          )}
-        </div>
-
-        {!result ? (
-          <p className="text-sm text-muted-2">
-            Choisissez vos critères puis cliquez sur « Générer avec ESTIA ».
-          </p>
-        ) : (
-          <div className="space-y-3">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted-2">Objet</p>
-              <p className="text-sm font-semibold text-text">{result.objet}</p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted-2">Message</p>
-              <p className="whitespace-pre-wrap rounded-lg bg-surface-2 p-3 text-sm text-text">
-                {result.message}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted-2">Appel à l'action</p>
-              <span className="inline-block rounded-full bg-accent px-4 py-1.5 text-sm font-semibold text-white">
-                {result.cta}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="mt-2 rounded-full border border-border px-4 py-2 text-sm text-muted transition-colors hover:border-accent hover:text-accent"
-            >
-              {copied ? "Copié ✓" : "Copier le message"}
-            </button>
-          </div>
-        )}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div
+          className="lg:col-span-2 rounded-xl border db-skeleton"
+          style={{ height: 300, borderColor: "var(--db-border)" }}
+        />
+        <div
+          className="rounded-xl border db-skeleton"
+          style={{ height: 300, borderColor: "var(--db-border)" }}
+        />
       </div>
     </div>
   );

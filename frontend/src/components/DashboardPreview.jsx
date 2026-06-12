@@ -115,8 +115,8 @@ export default function DashboardPreview() {
         <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-white/5 p-6">
           <p className="mb-1 text-sm font-semibold text-white">Évolution des leads</p>
           <p className="mb-4 text-xs text-white/40">12 derniers mois</p>
-          <div style={{ height: 220 }}>
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ height: 220, minHeight: "300px" }}>
+            <ResponsiveContainer width="100%" height={300}>
               <AreaChart data={AREA_DATA} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="grad-leads" x1="0" y1="0" x2="0" y2="1">
@@ -138,8 +138,8 @@ export default function DashboardPreview() {
         <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
           <p className="mb-1 text-sm font-semibold text-white">Répartition par pôle</p>
           <p className="mb-4 text-xs text-white/40">En % du total</p>
-          <div style={{ height: 220 }}>
-            <ResponsiveContainer width="100%" height="100%">
+          <div style={{ height: 220, minHeight: "300px" }}>
+            <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie data={pieData} dataKey="value" nameKey="name" cx="50%" cy="45%" innerRadius={55} outerRadius={80} paddingAngle={3} stroke={NAVY} strokeWidth={2}>
                   {pieData.map((entry) => (
@@ -159,7 +159,7 @@ export default function DashboardPreview() {
       <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
         <p className="mb-1 text-sm font-semibold text-white">Leads par programme</p>
         <p className="mb-4 text-xs text-white/40">Top 6 programmes</p>
-        <div style={{ height: 180 }}>
+        <div style={{ height: 180, minHeight: "300px" }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={barData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }} barSize={28}>
               <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false}/>

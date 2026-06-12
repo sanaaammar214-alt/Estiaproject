@@ -14,14 +14,14 @@ from __future__ import annotations
 import json
 import logging
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from backend.odoo.client import OdooError, get_client
-from backend.odoo.crm import POLE_BY_PROGRAMME, PROGRAMMES, SOURCE_NAME
+from backend.odoo.crm import PROGRAMMES, SOURCE_NAME
 
 logger = logging.getLogger("stationa.api")
 
@@ -30,6 +30,16 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 # Pôles analytiques et leur clé JSON (B2B/B2C -> B2B_B2C pour une clé propre).
 POLES = ["B2G", "B2B/B2C", "Twiza"]
 POLE_JSON_KEY = {"B2G": "B2G", "B2B/B2C": "B2B_B2C", "Twiza": "Twiza"}
+
+# Traduction des étapes CRM Odoo (parfois en anglais) vers leurs libellés FR.
+# Appliqué au champ « statut » de chaque lead renvoyé par /dashboard/leads.
+STAGE_LABELS = {
+    "New": "Nouveau lead",
+    "Qualified": "Qualifié par ESTIA",
+    "In Progress": "En cours de traitement",
+    "Enrolled": "Inscrit au programme",
+    "Won": "Converti",
+}
 
 # Domaine de base : on ne considère que les leads issus du chatbot ESTIA.
 _BASE_DOMAIN = [["source_id.name", "=", SOURCE_NAME]]
@@ -143,7 +153,10 @@ def dashboard_leads(
     try:
         rows = client.call(
             "crm.lead", "search_read",
-            [domain, ["contact_name", "partner_id", "create_date", "stage_id", "tag_ids"]],
+            [domain, [
+                "contact_name", "partner_id", "phone", "email_from", "city",
+                "create_date", "stage_id", "tag_ids",
+            ]],
             {"limit": limite, "order": "create_date desc"},
         )
 
@@ -159,12 +172,20 @@ def dashboard_leads(
             prog = next((t for t in tag_names if t in prog_set), None)
             pol = next((t for t in tag_names if t in pole_set), None)
             stage = row.get("stage_id")
+            raw_stage = stage[1] if isinstance(stage, (list, tuple)) and len(stage) > 1 else "Nouveau lead"
             leads.append({
+                "id": int(row["id"]),
                 "nom": row.get("contact_name") or (row.get("partner_id") or [None, "—"])[1],
+                "telephone": row.get("phone") or "—",
+                "email": row.get("email_from") or "—",
                 "programme": (prog or "—").replace("_", " "),
+                # Token brut (avec underscores) — requis par POST /crm/stage-changed.
+                "programme_token": prog or None,
                 "pole": pol or "—",
+                "ville": row.get("city") or "—",
                 "date": (row.get("create_date") or "")[:10],
-                "statut": stage[1] if isinstance(stage, (list, tuple)) and len(stage) > 1 else "Nouveau lead",
+                # Étape CRM traduite en FR (Odoo peut renvoyer "New", "Won", etc.).
+                "statut": STAGE_LABELS.get(raw_stage, raw_stage),
             })
         return {"leads": leads, "odoo_disponible": True}
     except OdooError as exc:
@@ -206,7 +227,7 @@ def _count_between(client, start: datetime, end: datetime, extra: Optional[list]
 def dashboard_predictions() -> Dict[str, Any]:
     """Prévisions simples basées sur l'historique récent des leads ESTIA."""
     client = get_client()
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
 
     try:
         # Comptes hebdomadaires sur les 8 dernières semaines (du plus ancien au plus récent).
@@ -352,8 +373,11 @@ def marketing_message(req: MarketingRequest) -> Dict[str, Any]:
             model=CLAUDE_MODEL,
             max_tokens=1024,
             # Prompt système mis en cache (prefix stable) — voir prompt caching.
+            # La sortie JSON est imposée par _MARKETING_SYSTEM (clés exactes) puis
+            # validée via json.loads ci-dessous. On évite tout paramètre non
+            # supporté par le SDK Messages (ex. output_config) qui ferait échouer
+            # l'appel et basculer systématiquement en mode démo.
             system=[{"type": "text", "text": _MARKETING_SYSTEM, "cache_control": {"type": "ephemeral"}}],
-            output_config={"format": {"type": "json_schema", "schema": _MARKETING_SCHEMA}},
             messages=[{"role": "user", "content": user_prompt}],
         )
         raw = next((b.text for b in response.content if getattr(b, "type", None) == "text"), "")
@@ -398,39 +422,96 @@ class CampaignSendRequest(BaseModel):
 
     message: CampaignMessage
     recipients: List[CampaignRecipient] = Field(default_factory=list)
-    canal: str = Field("whatsapp", description="Canal : whatsapp | email.")
+    canal: str = Field("whatsapp", description="Canal : whatsapp | email | both.")
+    demo_mode: bool = Field(False, description="Si True, simule l'envoi sans appeler les APIs externes.")
+
+
+def _per_recipient_results(
+    recipients: List[CampaignRecipient],
+    wa_results: Optional[List[Dict[str, Any]]] = None,
+    em_results: Optional[List[Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
+    """Restructure des résultats par canal en un enregistrement par destinataire."""
+    out = []
+    for i, r in enumerate(recipients):
+        out.append({
+            "to":       r.telephone or r.email or "—",
+            "name":     r.name     or "—",
+            "whatsapp": wa_results[i] if wa_results and i < len(wa_results) else None,
+            "email":    em_results[i] if em_results and i < len(em_results) else None,
+        })
+    return out
 
 
 @router.post("/marketing/send")
 def marketing_send(req: CampaignSendRequest) -> Dict[str, Any]:
-    """Diffuse un message marketing en masse (WhatsApp ou Email).
+    """Diffuse un message marketing en masse (WhatsApp, Email, ou les deux).
 
-    Réutilise la génération IA de ``/marketing/message`` : le frontend
-    génère d'abord le texte, puis le passe ici avec la liste des destinataires.
-
-    Conformité respectée par la couche notifications : opt-in WhatsApp par
-    destinataire, et fallback template (par langue) hors fenêtre 24h. Les
-    destinataires non conformes ressortent en ``skipped`` — jamais d'erreur 500.
+    demo_mode=True : renvoie des résultats simulés sans appeler aucune API externe.
+    canal="both"   : envoie WhatsApp ET email à chaque destinataire.
+    Conformité Meta : opt-in par destinataire ; hors fenêtre 24h → template fallback.
     """
+    canal = (req.canal or "whatsapp").lower()
+    total = len(req.recipients)
+
+    # ── Mode démo : simulation pure ──────────────────────────────────────────
+    if req.demo_mode:
+        results = []
+        for r in req.recipients:
+            entry: Dict[str, Any] = {"to": r.telephone or r.email or "—", "name": r.name or "—"}
+            entry["whatsapp"] = {
+                "status": "sent", "provider": "demo",
+                "detail": "Simulation mode démo", "channel": "whatsapp",
+            } if canal in ("whatsapp", "both") else None
+            entry["email"] = {
+                "status": "sent", "provider": "demo",
+                "detail": "Simulation mode démo", "channel": "email",
+            } if canal in ("email", "both") else None
+            results.append(entry)
+        return {
+            "demo_mode": True, "channel": canal,
+            "total": total, "sent": total, "skipped": 0, "failed": 0, "disabled": 0,
+            "results": results,
+        }
+
+    # ── Mode production ───────────────────────────────────────────────────────
     try:
         from backend.notifications import get_service
 
-        summary = get_service().send_campaign(
-            recipients=[r.model_dump() for r in req.recipients],
-            message=req.message.model_dump(),
-            channel=req.canal,
-        )
-        return {**summary, "notifications_disponibles": True}
-    except Exception as exc:  # best-effort : on n'échoue jamais l'appel dashboard.
+        svc = get_service()
+        rec_dicts = [r.model_dump() for r in req.recipients]
+        msg_dict  = req.message.model_dump()
+
+        if canal == "both":
+            wa = svc.send_campaign(rec_dicts, msg_dict, channel="whatsapp")
+            em = svc.send_campaign(rec_dicts, msg_dict, channel="email")
+            return {
+                "demo_mode": False, "channel": canal, "total": total,
+                "sent":     wa["sent"]     + em["sent"],
+                "skipped":  wa["skipped"]  + em["skipped"],
+                "failed":   wa["failed"]   + em["failed"],
+                "disabled": wa["disabled"] + em["disabled"],
+                "results":  _per_recipient_results(req.recipients, wa["results"], em["results"]),
+            }
+
+        summary = svc.send_campaign(rec_dicts, msg_dict, channel=canal)
+        wa_res = summary["results"] if canal == "whatsapp" else None
+        em_res = summary["results"] if canal == "email"    else None
+        return {
+            "demo_mode": False, "channel": canal,
+            "total":    summary["total"],
+            "sent":     summary["sent"],
+            "skipped":  summary["skipped"],
+            "failed":   summary["failed"],
+            "disabled": summary["disabled"],
+            "results":  _per_recipient_results(req.recipients, wa_res, em_res),
+        }
+
+    except Exception as exc:
         logger.warning("[marketing/send] envoi de campagne échoué : %s", exc)
         return {
-            "channel": req.canal,
-            "total": len(req.recipients),
-            "sent": 0,
-            "skipped": 0,
-            "failed": 0,
-            "disabled": len(req.recipients),
-            "results": [],
-            "notifications_disponibles": False,
+            "demo_mode": req.demo_mode, "channel": canal, "total": total,
+            "sent": 0, "skipped": 0, "failed": 0, "disabled": total,
+            "results": _per_recipient_results(req.recipients),
             "message": str(exc),
         }

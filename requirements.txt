@@ -27,6 +27,11 @@ python-frontmatter>=1.1.0
 tiktoken>=0.7.0
 python-dotenv>=1.0.0
 
+# === Notifications — journalisation PostgreSQL (OPTIONNEL) ===
+# Requis uniquement si NOTIFY_DB_URL est défini (trace dans stationa_notifications).
+# Sans cette dépendance, la journalisation est simplement ignorée (no-op gracieux).
+# psycopg2-binary>=2.9.0
+
 # === Backend existant (scraping / embeddings locaux) ===
 sentence-transformers>=2.2.2
 PyPDF2>=3.0.0
