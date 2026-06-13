@@ -121,15 +121,26 @@ def store_exists(persist_dir: Path = config.CHROMA_DIR) -> bool:
     return persist_dir.exists() and any(persist_dir.iterdir())
 
 
-def _build_embeddings() -> "HuggingFaceEmbeddings":
-    """Instancie les embeddings HuggingFace (modèle local, multilingue, gratuit).
+def _build_embeddings():
+    """Instancie les embeddings selon ``config.EMBEDDING_PROVIDER``.
 
-    PHASE DEV : aucun appel réseau ni clé requis (téléchargement du modèle au
-    premier usage). PROD : remplacer par ``VoyageAIEmbeddings(model=...)``.
+    DEV  : ``huggingface`` -> e5 multilingue en local (gratuit, sans clé) ;
+    PROD : ``voyage``      -> VoyageAIEmbeddings (``voyage-3``, clé requise).
+    La bascule se fait via la seule variable d'environnement ``EMBEDDING_PROVIDER``.
 
-    L'import de ``langchain_huggingface`` (qui charge sentence_transformers/torch)
-    est paresseux : il ne doit pas peser sur le démarrage de l'API.
+    Les imports des SDK lourds (``langchain_huggingface`` charge
+    sentence_transformers/torch) sont PARESSEUX : seul le provider actif est
+    importé, ce qui évite d'exiger l'installation des deux SDK et n'alourdit pas
+    le démarrage de l'API.
     """
+    provider = config.EMBEDDING_PROVIDER
+    if provider == "voyage":
+        config.require_keys(embeddings=True, llm=False)
+        from langchain_voyageai import VoyageAIEmbeddings
+
+        # voyage-3 gère lui-même la distinction requête/document : pas de préfixe.
+        return VoyageAIEmbeddings(model=config.EMBEDDING_MODEL)
+
     from langchain_huggingface import HuggingFaceEmbeddings
 
     class _E5Embeddings(HuggingFaceEmbeddings):

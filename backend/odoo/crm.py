@@ -17,18 +17,21 @@ logger = logging.getLogger("stationa.odoo")
 
 ANALYTIC_PLAN_NAME = "Station A"
 
-# Les 12 programmes (tokens alignés sur l'enum /profile et le frontend).
+# Les 14 programmes (tokens alignés sur l'enum /profile, le moteur de
+# recommandation rag/recommendation.py et le frontend).
 PROGRAMMES: List[str] = [
     "Fikra", "CFYE", "Tamwil", "Wajed", "INDH", "INDH_Khemisset", "Fundpreneur_INDH",
     "Lalla_Home", "CraftPreneur", "BoostJob", "Robotika", "Digipreneur",
+    "Twiza_Market", "Banque_projets",
 ]
 
 # Pôle analytique de chaque programme.
 POLE_BY_PROGRAMME: Dict[str, str] = {
     "Fikra": "B2G", "CFYE": "B2G", "INDH": "B2G", "INDH_Khemisset": "B2G",
     "Fundpreneur_INDH": "B2G", "Lalla_Home": "B2G", "Robotika": "B2G",
+    "Banque_projets": "B2G",
     "Tamwil": "B2B/B2C", "Wajed": "B2B/B2C", "BoostJob": "B2B/B2C", "Digipreneur": "B2B/B2C",
-    "CraftPreneur": "Twiza",
+    "CraftPreneur": "Twiza", "Twiza_Market": "Twiza",
 }
 
 # Nom du compte analytique par pôle (doit coïncider avec setup_odoo.py).

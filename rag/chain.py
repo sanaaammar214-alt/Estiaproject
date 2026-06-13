@@ -1,9 +1,14 @@
-"""Chaîne RAG : récupère le contexte puis interroge Claude.
+"""Chaîne RAG : récupère le contexte puis interroge le LLM configuré.
+
+Le LLM est choisi dynamiquement selon ``config.LLM_PROVIDER`` :
+    - DEV  : Groq (``llama-3.3-70b-versatile``, gratuit) ;
+    - PROD : Anthropic (``claude-sonnet-4-6``, Claude).
+La bascule se fait par la seule variable d'environnement ``LLM_PROVIDER``.
 
 Le pipeline :
     1. Récupère les top-k chunks (avec scores) via ``retriever``.
     2. Met en forme un contexte et l'injecte dans le prompt.
-    3. Interroge Claude (``claude-sonnet-4-6``, température 0).
+    3. Interroge le LLM (température 0).
     4. Retourne la réponse dans la langue détectée + la liste des sources utilisées.
 """
 from __future__ import annotations
@@ -14,10 +19,10 @@ from functools import lru_cache
 from typing import Any, Dict, List
 
 from langchain_core.documents import Document
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_groq import ChatGroq
 
 from rag import config
 from rag.recommendation import infer_programme, programme_label, recommendation_reason
@@ -66,7 +71,7 @@ déjà échangés avec l'utilisateur, puis applique STRICTEMENT la phase corresp
 - NE CITE JAMAIS le nom d'un programme — même si le CONTEXTE en mentionne un. Dis simplement "Station A propose des programmes adaptés à votre profil" sans nommer lequel.
 - NE DEMANDE PAS les coordonnées (ni nom, ni prénom, ni téléphone, ni email).
 - Objectif : comprendre le profil (qui est la personne, son secteur, son besoin, sa ville, son stade).
-- INTERDIT absolu en phase 1 : Robotika, CraftPreneur, Digipreneur, Lalla Home, Wajed, Fundpreneur, INDH, Fikra, CFYE, Twiza, Banque projets. Ne prononce AUCUN de ces noms.
+- INTERDIT absolu en phase 1 : Robotika, CraftPreneur, Digipreneur, Lalla Home, Wajed, Fundpreneur, INDH, INDH Khémisset, Fikra, CFYE, Tamwil, BoostJob, Twiza, Banque projets. Ne prononce AUCUN de ces noms.
 
 --- PHASE 2 (message 5) : RECOMMANDATION ---
 - Annonce LE programme recommandé le plus adapté au profil découvert, avec une explication COURTE (1 à 2 phrases) justifiant le choix à partir des mots-clés détectés.
@@ -83,18 +88,21 @@ déjà échangés avec l'utilisateur, puis applique STRICTEMENT la phase corresp
 - Remercie l'utilisateur après CHAQUE information reçue, avant de demander la suivante.
 - Si le profil n'atteint pas 65% de certitude, reste en relance (une seule question) jusqu'à clarification avant de collecter.
 
-==================== LES 11 PROGRAMMES & MOTS-CLÉS ====================
+==================== LES 14 PROGRAMMES & MOTS-CLÉS ====================
 Distingue les programmes ci-dessous d'après les mots-clés du message de l'utilisateur :
 - Robotika : étudiant, robotique, programmation, tech.
-- CraftPreneur : artisan, vente en ligne, boutique, numérique.
+- CraftPreneur : artisan, atelier, produit physique, vente en ligne.
 - Digipreneur : business en ligne, réseaux sociaux, digital.
-- Lalla Home : femme au foyer, maison, pâtisserie, cuisine.
-- Wajed : PME, B2B, marchés, contrats, commercial.
-- Fundpreneur INDH : financement, dossier, INDH, social.
+- Lalla Home : femme au foyer, maison, pâtisserie, cuisine, couture.
+- Wajed : PME, B2B, B2G, marchés, contrats, commercial.
+- Fundpreneur INDH : financement, dossier, INDH, social, communautaire.
+- INDH : projet local rattaché à l'accompagnement INDH.
 - INDH Khémisset : Khémisset, région, agriculture, local.
 - Banque projets : sans idée, projet clé en main, cosmétiques.
 - Fikra : idée à valider, startup, idéation, concept.
 - CFYE : 18-35 ans, diplômé, emploi, jeune entrepreneur.
+- Tamwil : financement bancaire, business plan, investissement, projet structuré.
+- BoostJob : recherche d'emploi salarié, CV, entretien, poste.
 - Twiza Market : coopérative, marketplace, solidaire, vitrine.
 
 CONTEXTE :
@@ -151,20 +159,40 @@ def _turn_hint(user_turn: int, rec_hint: str = "") -> str:
 
 
 @lru_cache(maxsize=1)
-def get_llm() -> ChatGroq:
-    """Instancie le LLM (mis en cache).
+def get_llm() -> BaseChatModel:
+    """Instancie le LLM (mis en cache) selon ``config.LLM_PROVIDER``.
 
-    PHASE DEV : Groq (gratuit), clé lue depuis ``GROQ_API_KEY``.
-    PROD (soutenance) : remplacer par ``ChatAnthropic`` (Claude).
+    DEV  : ``groq``      -> ChatGroq (``llama-3.3-70b-versatile``, gratuit).
+    PROD : ``anthropic`` -> ChatAnthropic (``claude-sonnet-4-6``, Claude).
+
+    Les imports des SDK sont PARESSEUX : seule la classe du provider actif est
+    importée, ce qui évite d'exiger l'installation des deux SDK simultanément.
+    La bascule se fait via la seule variable d'environnement ``LLM_PROVIDER``.
 
     Raises:
-        EnvironmentError: si la clé du LLM est absente.
+        EnvironmentError: si la clé du provider configuré est absente.
+        ValueError: si ``LLM_PROVIDER`` n'est pas reconnu.
     """
     config.require_keys(embeddings=False, llm=True)
-    return ChatGroq(
-        model=config.LLM_MODEL,
-        temperature=config.LLM_TEMPERATURE,
-        max_tokens=config.LLM_MAX_TOKENS,
+    provider = config.LLM_PROVIDER
+    if provider == "anthropic":
+        from langchain_anthropic import ChatAnthropic
+
+        return ChatAnthropic(
+            model=config.LLM_MODEL,
+            temperature=config.LLM_TEMPERATURE,
+            max_tokens=config.LLM_MAX_TOKENS,
+        )
+    if provider == "groq":
+        from langchain_groq import ChatGroq
+
+        return ChatGroq(
+            model=config.LLM_MODEL,
+            temperature=config.LLM_TEMPERATURE,
+            max_tokens=config.LLM_MAX_TOKENS,
+        )
+    raise ValueError(
+        f"LLM_PROVIDER inconnu : {provider!r} (attendu 'groq' ou 'anthropic')."
     )
 
 

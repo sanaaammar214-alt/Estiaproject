@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 import unicodedata
 import uuid
@@ -22,10 +23,15 @@ logger = logging.getLogger("stationa.api")
 
 app = FastAPI(title="Station A — Chatbot RAG", version="1.2.0")
 
-# CORS
+# CORS — origines autorisées lues depuis CORS_ORIGINS (liste séparée par des
+# virgules). Défaut dev : le serveur Vite local. En prod, on renseigne le
+# domaine du frontend déployé dans .env.
+_cors_origins = [
+    o.strip() for o in (os.getenv("CORS_ORIGINS") or "http://localhost:5173").split(",") if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -56,7 +62,10 @@ def _append_history(session_id: str, role: str, content: str) -> None:
 # --- Détection langue ---
 _ARABIC_RE = re.compile(r"[؀-ۿ]")
 _DARIJA_AR_MARKERS = ("واش", "بغيت", "بغينا", "شنو", "فين", "دابا", "بزاف", "خدمة", "فلوس", "كاين", "علاش", "شحال", "ديال", "مزيان", "واخا", "كيفاش", "بحال")
-_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "daba", "dyal", "mzyan", "mezian", "walo", "khoya", "sahbi", "zwin", "fin", "3afak", "3la", "fhad", "hna", "chwiya", "mamzyanch"}
+# NB : on évite les marqueurs qui collisionnent avec des mots français courants.
+# « fin » a été retiré (« à la fin », « fin de projet », « enfin ») car il
+# déclenchait des faux positifs darija sur des phrases françaises.
+_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "daba", "dyal", "mzyan", "mezian", "walo", "khoya", "sahbi", "zwin", "3afak", "3la", "fhad", "hna", "chwiya", "mamzyanch"}
 
 def detect_language(text: str) -> str:
     if not text:
@@ -68,10 +77,13 @@ def detect_language(text: str) -> str:
 
 # --- Schémas Pydantic ---
 class ChatRequest(BaseModel):
+    # NB : l'historique de conversation n'est PAS transmis par le client. Il est
+    # persisté côté serveur, par session, dans _SESSIONS (cf. _get_history /
+    # _append_history) et réinjecté automatiquement dans le pipeline RAG. Le
+    # client n'a donc qu'à renvoyer le même session_id d'un message à l'autre.
     message: Optional[str] = None
     question: Optional[str] = None
     session_id: Optional[str] = None
-    history: Optional[List[str]] = None
     language: Optional[str] = None
     def get_text(self) -> str:
         return (self.question or self.message or "").strip()

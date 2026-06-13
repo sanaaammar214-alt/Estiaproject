@@ -21,21 +21,37 @@ KNOWLEDGE_BASE_DIR = PROJECT_ROOT / "data" / "knowledge-base"
 CHROMA_DIR = PROJECT_ROOT / "data" / "chroma_db"
 COLLECTION_NAME = "stationa_kb"
 
-# --- Modèles ---
+# --- Modèles & fournisseurs ---
 # =============================================================================
-# PHASE DEV (gratuit) — remplacer par Voyage + Claude avant soutenance
+# La bascule dev -> prod se pilote UNIQUEMENT par deux variables .env :
+# ``LLM_PROVIDER`` et ``EMBEDDING_PROVIDER`` (aucune modification de code).
+#   - DEV (gratuit)       : LLM_PROVIDER=groq        + EMBEDDING_PROVIDER=huggingface
+#   - PROD (soutenance)   : LLM_PROVIDER=anthropic   + EMBEDDING_PROVIDER=voyage
+# Le modèle par défaut découle du provider, mais reste surchargeable via
+# ``LLM_MODEL`` / ``EMBEDDING_MODEL`` dans .env si besoin.
 # =============================================================================
-# Embeddings : HuggingFace en local (gratuit, multilingue FR/AR/darija).
+LLM_PROVIDER = (os.getenv("LLM_PROVIDER") or "groq").strip().lower()
+EMBEDDING_PROVIDER = (os.getenv("EMBEDDING_PROVIDER") or "huggingface").strip().lower()
+
+# Modèle LLM par défaut selon le provider.
+_DEFAULT_LLM_MODEL = {
+    "groq": "llama-3.3-70b-versatile",     # gratuit (dev)
+    "anthropic": "claude-sonnet-4-6",       # Claude (prod)
+}
+LLM_MODEL = (os.getenv("LLM_MODEL") or _DEFAULT_LLM_MODEL.get(LLM_PROVIDER, _DEFAULT_LLM_MODEL["groq"]))
+
+# Modèle d'embeddings par défaut selon le provider.
 # e5 multilingue -> meilleur recall cross-lingue (darija). Nécessite les
 # préfixes "query:" / "passage:" (gérés par _E5Embeddings dans ingest.py).
-EMBEDDING_MODEL = "intfloat/multilingual-e5-base"
-# LLM : Groq (gratuit en dev).
-LLM_MODEL = "llama-3.3-70b-versatile"
-#
-# PROD (soutenance) — basculer vers :
-#   EMBEDDING_MODEL = "voyage-3"        # langchain_voyageai.VoyageAIEmbeddings
-#   LLM_MODEL = "claude-sonnet-4-6"     # langchain_anthropic.ChatAnthropic
-# =============================================================================
+_DEFAULT_EMBEDDING_MODEL = {
+    "huggingface": "intfloat/multilingual-e5-base",  # local, gratuit (dev)
+    "voyage": "voyage-3",                              # Voyage AI (prod)
+}
+EMBEDDING_MODEL = (
+    os.getenv("EMBEDDING_MODEL")
+    or _DEFAULT_EMBEDDING_MODEL.get(EMBEDDING_PROVIDER, _DEFAULT_EMBEDDING_MODEL["huggingface"])
+)
+
 LLM_TEMPERATURE = 0.0
 LLM_MAX_TOKENS = 1024
 
@@ -72,22 +88,31 @@ VOYAGE_API_KEY = os.getenv("VOYAGE_API_KEY")
 
 
 def require_keys(*, embeddings: bool = True, llm: bool = True) -> None:
-    """Vérifie la présence des clés API nécessaires.
+    """Vérifie la présence des clés API nécessaires selon les providers actifs.
+
+    La clé exigée dépend de ``LLM_PROVIDER`` / ``EMBEDDING_PROVIDER`` :
+        - groq        -> GROQ_API_KEY
+        - anthropic   -> ANTHROPIC_API_KEY
+        - huggingface -> aucune clé (modèle local)
+        - voyage      -> VOYAGE_API_KEY
 
     Args:
-        embeddings: exiger la clé d'embeddings (aucune en phase dev : local).
-        llm: exiger la clé du LLM (GROQ_API_KEY en phase dev).
+        embeddings: exiger la clé d'embeddings (aucune pour HuggingFace local).
+        llm: exiger la clé du LLM selon le provider configuré.
 
     Raises:
         EnvironmentError: si une clé requise est absente.
     """
     missing = []
-    # PHASE DEV : embeddings HuggingFace locaux -> aucune clé requise.
-    # PROD : décommenter pour exiger la clé Voyage.
-    #   if embeddings and not VOYAGE_API_KEY:
-    #       missing.append("VOYAGE_API_KEY")
-    if llm and not GROQ_API_KEY:
-        missing.append("GROQ_API_KEY")
+    if llm:
+        if LLM_PROVIDER == "anthropic" and not ANTHROPIC_API_KEY:
+            missing.append("ANTHROPIC_API_KEY")
+        elif LLM_PROVIDER == "groq" and not GROQ_API_KEY:
+            missing.append("GROQ_API_KEY")
+    if embeddings:
+        # HuggingFace tourne en local -> aucune clé requise.
+        if EMBEDDING_PROVIDER == "voyage" and not VOYAGE_API_KEY:
+            missing.append("VOYAGE_API_KEY")
     if missing:
         raise EnvironmentError(
             "Clé(s) API manquante(s) dans .env : " + ", ".join(missing)

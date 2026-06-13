@@ -115,9 +115,10 @@ def infer_programme(text: str) -> Optional[str]:
     # 2. Cooperative / solidarity / marketplace.
     if _has_any(t, ("twiza", "marketplace solidaire")):
         return "Twiza_Market"
-    if "cooperative" in t and _has_any(
-        t, ("solidaire", "collectif", "femmes", "marketplace", "vitrine", "artisan")
-    ):
+    # Une cooperative est par nature un collectif solidaire : le mot seul suffit
+    # a recommander Twiza_Market. Exception : une PME existante visant le B2B/B2G
+    # releve de Wajed (regle 5), on ne court-circuite donc pas ce cas.
+    if "cooperative" in t and not _has_any(t, ("pme", "b2b", "b2g")):
         return "Twiza_Market"
     if "solidaire" in t and _has_any(t, ("marketplace", "vitrine", "ecosysteme", "collectif")):
         return "Twiza_Market"

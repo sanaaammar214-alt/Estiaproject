@@ -116,7 +116,7 @@ simplifié de la structure et situe le service d'accueil du stage.
 \label{sec:problematique}
 
 L'offre de Station~A constitue à la fois sa principale richesse et son principal
-point de friction. Côté candidat, l'abondance des programmes — une douzaine de
+point de friction. Côté candidat, l'abondance des programmes — quatorze
 dispositifs aux critères distincts — rend l'orientation difficile : beaucoup de
 porteurs de projets ne savent tout simplement pas \emph{à quel programme ils sont
 éligibles}, ni \emph{par où commencer}. Côté incubateur, les équipes consacrent
@@ -277,8 +277,12 @@ l'infrastructure Groq a été retenu pour sa gratuité et sa latence très faibl
 pour la mise en production (soutenance), l'architecture prévoit une bascule vers
 \texttt{Claude} (famille Sonnet) et des \textit{embeddings} propriétaires
 \texttt{voyage-3}, choisis pour leur qualité de raisonnement et de récupération
-cross-lingue. Cette séparation \textsc{dev}/\textsc{prod} est isolée dans un
-unique fichier de configuration, ce qui rend le basculement trivial.
+cross-lingue. Cette séparation \textsc{dev}/\textsc{prod} est pilotée par deux
+variables d'environnement (\texttt{LLM\_PROVIDER} et \texttt{EMBEDDING\_PROVIDER})
+lues dans le fichier \texttt{.env} ; les bibliothèques correspondantes sont
+importées de façon paresseuse selon le fournisseur actif. Le basculement ne requiert donc
+aucune modification de code, mais le simple changement d'une variable de
+configuration.
 
 %------------------------------------------------------------------------------
 \section{Méthodologie de gestion adoptée}

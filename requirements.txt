@@ -15,8 +15,11 @@ langchain-groq>=0.1.0
 langchain-huggingface>=0.1.0
 
 # === Modèles / fournisseurs — PROD (soutenance : Voyage + Claude) ===
-# Décommenter avant la soutenance. NB : langchain-voyageai n'a pas (encore)
-# de release compatible Python 3.14 -> utiliser Python 3.11/3.12 pour la prod.
+# La bascule se fait par .env (LLM_PROVIDER=anthropic, EMBEDDING_PROVIDER=voyage) ;
+# les SDK ci-dessous ne sont importés QUE si le provider correspondant est actif
+# (imports paresseux dans rag/chain.py et rag/ingest.py). Décommenter avant la
+# soutenance. NB : langchain-voyageai n'a pas (encore) de release compatible
+# Python 3.14 -> utiliser Python 3.11/3.12 pour la prod.
 # langchain-anthropic>=0.3.0
 # langchain-voyageai>=0.1.4
 # anthropic>=0.40.0

@@ -202,7 +202,7 @@ formulation.
 \subsection{Module 4 — Le moteur de recommandation déterministe}
 \label{sec:m-reco}
 
-\paragraph{Objectif.} Associer un profil à \emph{un} programme parmi douze, de
+\paragraph{Objectif.} Associer un profil à \emph{un} programme parmi quatorze, de
 façon stable. Le moteur applique des règles \textbf{ordonnées par priorité} sur un
 texte normalisé (minuscules, sans accents, ponctuation neutralisée), de sorte que
 les règles spécifiques l'emportent sur les règles génériques — ce qui évite les
@@ -226,7 +226,7 @@ def infer_programme(text):
 \paragraph{Cohérence inter-surfaces.} Ce même moteur est appelé par l'endpoint
 \texttt{/chat} (pour l'annonce en phase~2) et par \texttt{/profile} (pour
 l'extraction du profil), garantissant que les deux surfaces ne se contredisent
-jamais. \autoref{tab:programmes} récapitule les douze programmes et leur pôle
+jamais. \autoref{tab:programmes} récapitule les quatorze programmes et leur pôle
 analytique.
 
 \begin{table}[H]
@@ -263,6 +263,10 @@ BoostJob & emploi salarié, CV, entretien & B2B/B2C \\
 Digipreneur & business en ligne, réseaux sociaux, e-commerce & B2B/B2C \\
 \hline
 CraftPreneur & artisan, atelier, produit physique, vente en ligne & Twiza \\
+\hline
+Twiza Market & coopérative, marketplace solidaire, vitrine & Twiza \\
+\hline
+Banque projets & sans idée, projet clé en main, cosmétiques & B2G \\
 \hline
 \end{tabularx}
 \end{table}
@@ -459,8 +463,11 @@ La stratégie de test combine trois niveaux, conformément à la pyramide des te
 Les fonctions pures et critiques ont été testées isolément : normalisation des
 programmes et des secteurs, détection de langue, et surtout le moteur de
 recommandation, dont le caractère déterministe se prête parfaitement aux
-assertions. \autoref{tab:tests-unitaires} en donne quelques exemples
-représentatifs.
+assertions. Le moteur fait l'objet du fichier \texttt{tests/test\_recommendation.py}
+(26 cas, exécutables via \texttt{python -m unittest tests.test\_recommendation}),
+qui couvre au moins un cas par programme, les phrases en darija et les règles de
+priorité entre programmes. \autoref{tab:tests-unitaires} en donne quelques
+exemples représentatifs — ces six scénarios y sont explicitement vérifiés.
 
 \begin{table}[H]
 \centering

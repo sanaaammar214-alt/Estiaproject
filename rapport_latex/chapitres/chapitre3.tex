@@ -124,7 +124,8 @@ retenu : exécuté \textbf{localement} (donc gratuit et sans clé), \textbf{mult
 \textbf{préfixes} \texttt{query:} et \texttt{passage:} pour distinguer requêtes et
 documents — contrainte rigoureusement respectée à l'ingestion comme à
 l'inférence. En production, une bascule vers \texttt{voyage-3} est prévue pour
-gagner en qualité de récupération. Le principe d'encodage de phrases en vecteurs
+gagner en qualité de récupération ; elle s'active par la seule variable
+d'environnement \texttt{EMBEDDING\_PROVIDER}, sans modification de code. Le principe d'encodage de phrases en vecteurs
 denses s'inscrit dans la lignée des travaux sur les
 \textit{Sentence-BERT}~\cite{reimers2019sbert} et le \textit{Dense Passage
 Retrieval}~\cite{karpukhin2020dpr}, le modèle e5 en étant une déclinaison
