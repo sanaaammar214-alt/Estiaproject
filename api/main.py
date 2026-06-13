@@ -65,7 +65,7 @@ _DARIJA_AR_MARKERS = ("واش", "بغيت", "بغينا", "شنو", "فين", "�
 # NB : on évite les marqueurs qui collisionnent avec des mots français courants.
 # « fin » a été retiré (« à la fin », « fin de projet », « enfin ») car il
 # déclenchait des faux positifs darija sur des phrases françaises.
-_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "daba", "dyal", "mzyan", "mezian", "walo", "khoya", "sahbi", "zwin", "3afak", "3la", "fhad", "hna", "chwiya", "mamzyanch"}
+_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "dyal", "mzyan", "mezian", "khoya", "sahbi", "zwin", "3afak", "fhad", "chwiya", "mamzyanch"}
 
 def detect_language(text: str) -> str:
     if not text:

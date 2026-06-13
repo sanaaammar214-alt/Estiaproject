@@ -210,7 +210,29 @@ def answer(
     language: str = "fr",
     history: List[Dict[str, str]] | None = None,
 ) -> Dict[str, Any]:
-    """Répond à une question via le pipeline RAG.
+    """Répond à une question via le pipeline RAG (LLM par défaut).
+
+    Wrapper mince et stable : délègue à :func:`answer_with_llm` en utilisant le
+    LLM par défaut ``get_llm()``. Sa signature ET son comportement sont
+    strictement inchangés — c'est cette fonction qu'appellent ``/chat`` et le
+    webhook WhatsApp. Ne rien modifier ici.
+    """
+    return answer_with_llm(question, language=language, history=history, llm=get_llm())
+
+
+def answer_with_llm(
+    question: str,
+    language: str = "fr",
+    history: List[Dict[str, str]] | None = None,
+    llm: BaseChatModel | None = None,
+) -> Dict[str, Any]:
+    """Répond à une question via le pipeline RAG, avec LLM injectable.
+
+    Identique à :func:`answer`, à un détail près : le LLM final est fourni en
+    paramètre. Cela permet une comparaison A/B honnête (même retriever, même
+    prompt système, même contexte ChromaDB ; seul le modèle change). Si ``llm``
+    vaut ``None``, on retombe sur le LLM par défaut ``get_llm()`` — donc
+    ``answer()`` conserve exactement son comportement d'origine.
 
     Args:
         question: la question de l'utilisateur.
@@ -286,7 +308,7 @@ def answer(
     # (Le hint est conservé pour information mais n'est plus essentiel)
     rec_hint = ""  # on peut le laisser vide car le message factice fait le travail
 
-    chain = PROMPT | get_llm() | StrOutputParser()
+    chain = PROMPT | (llm or get_llm()) | StrOutputParser()
     response = chain.invoke(
         {
             "context": context,

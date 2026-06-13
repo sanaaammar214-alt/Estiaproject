@@ -1,0 +1,5 @@
+# Active -shell-escape pour pdflatex : requis par l'externalisation TikZ
+# (\tikzexternalize dans main.tex), qui compile chaque diagramme dans un
+# sous-processus pdflatex. Sans ce flag, Overleaf refuse l'externalisation.
+# Méthode officielle Overleaf pour activer -shell-escape sur tout le projet.
+$pdflatex = 'pdflatex -shell-escape %O %S';

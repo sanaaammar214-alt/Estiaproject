@@ -71,3 +71,24 @@ test_results.json
 rapport_latex.zip
 # Cache de compilation TikZ (régénéré par LaTeX).
 rapport_latex/tikzcache/
+
+# =============================================================================
+# Artefacts de compilation LaTeX (régénérés par pdflatex/bibtex)
+# =============================================================================
+# Le PDF final et les fichiers auxiliaires sont reconstruits à la compilation ;
+# seules les sources (.tex, .bib, latexmkrc, images/) sont versionnées.
+*.aux
+*.toc
+*.lof
+*.lot
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.dpth
+*.md5
+*.auxlock
+*.run.xml
+rapport_latex/main.pdf

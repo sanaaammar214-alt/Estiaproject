@@ -330,7 +330,7 @@ le diagramme d'activité.
 \draw[flow] (d2.west) -- node[above,font=\scriptsize]{non}++(-2.8,0) |- (d3.west);
 \draw[flow] (p2.east) -- ++(3.4,0) |- (recv.east);
 \draw[flow] (d3)-- node[right,font=\scriptsize]{oui}(p3);
-\draw[flow] (d3.west) -- node[above,font=\scriptsize]{non (relance)}++(-2.8,0) |- (p1.west);
+\draw[flow] (d3.west) -- node[above,font=\scriptsize]{non (relance)}++(-3.8,0) |- (recv.west);
 \draw[flow] (p3)--(end);
 \end{tikzpicture}
 \caption{Diagramme d'activité — automate conversationnel à trois phases}

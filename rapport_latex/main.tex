@@ -52,14 +52,24 @@
 \usepackage{pgfgantt}
 \usepackage{adjustbox}
 % --- Cache des figures TikZ (externalisation) ---------------------------------
-% Chaque diagramme n'est compilé qu'UNE fois puis réutilisé : gros gain de temps
-% sur Overleaf (free plan). Le cache est incrémental : même si une compilation
-% atteint la limite, les figures déjà générées restent en cache — relancez
-% « Recompile » jusqu'à ce que tout passe, ensuite les compilations sont rapides.
-% ⚠️ Si Overleaf affiche une erreur d'externalisation, commentez les 2 lignes
-%    ci-dessous (le rapport compilera alors normalement, juste plus lentement).
-\usetikzlibrary{external}
-\tikzexternalize[prefix=tikzcache/]
+% Chaque diagramme n'est compilé qu'UNE fois puis réutilisé : INDISPENSABLE sur
+% le plan gratuit Overleaf pour ne PAS dépasser le « compile timeout ».
+% Pré-requis fournis dans le projet :
+%   1. fichier « latexmkrc » à la racine -> active -shell-escape (sinon pgf ne
+%      peut pas compiler chaque figure) ;
+%   2. dossier « tikzcache/ » présent et accessible en écriture (placeholder
+%      .gitkeep) -> sinon erreur « can't write on file tikzcache/...md5 ».
+% Cache INCRÉMENTAL : si une compilation atteint la limite de temps, les figures
+% déjà générées restent en cache. Relancez « Recompile » plusieurs fois jusqu'à
+% ce que toutes les figures soient produites ; ensuite les compilations sont rapides.
+% (Pour désactiver : commentez les 2 lignes \usetikzlibrary/\tikzexternalize ;
+%  les replis \providecommand plus bas évitent alors toute « Undefined ... ».)
+%\usetikzlibrary{external}
+%\tikzexternalize[prefix=tikzcache/]
+% Replis no-op (sans effet quand « external » est chargée) : garantissent que
+% \tikzexternaldisable/\enable (utilisés au ch.2) existent même externalisation off.
+\providecommand{\tikzexternaldisable}{}
+\providecommand{\tikzexternalenable}{}
 
 %------------------------------------------------------------------ Liens hypertextes
 \usepackage{hyperref}
