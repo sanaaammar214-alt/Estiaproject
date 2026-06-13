@@ -1,28 +1,29 @@
 /**
- * LeadsManager — onglet « Leads » du dashboard Station A.
+ * LeadsManager — bloc d'automatisation du pipeline Station A.
  *
  * Remplace l'interface Odoo pour le manager : tableau complet des leads ESTIA
  * avec filtres (pôle / programme / étape), recherche (nom ou téléphone),
- * changement d'étape par ligne (POST /crm/stage-changed) et export CSV.
+ * changement d'étape par ligne, notification automatique associée et export CSV.
  *
  * Autonome : récupère ses propres leads via /dashboard/leads, et bascule sur
  * MOCK_LEADS en mode démo (Odoo hors ligne) pour rester pleinement navigable.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Search, RefreshCw } from "lucide-react";
+import toast from "react-hot-toast";
 
 import { changeLeadStage, fetchDashboardLeads } from "../../utils/api";
 import { PROGRAMMES, POLES, label } from "../../utils/programmes";
 import { MOCK_LEADS } from "../../utils/dashboardMocks";
 
 // ── Étapes du pipeline CRM (ordre + badge coloré) ──────────────────────────────
-// `value` = nom canonique Odoo (envoyé à /crm/stage-changed) ; `label` = court.
+// `value` = nom canonique Odoo (envoyé à /dashboard/leads/stage) ; `label` = court.
 const STAGES = [
-  { value: "Nouveau lead",           label: "Nouveau",       bg: "rgba(100,116,139,0.18)", color: "#94a3b8" }, // gris
+  { value: "Nouveau lead",           label: "Nouveau",       bg: "rgba(100,116,139,0.12)", color: "#555555" }, // gris
   { value: "Qualifié par ESTIA",     label: "Qualifié",      bg: "rgba(55,138,221,0.18)",  color: "#378ADD" }, // bleu
   { value: "En cours de traitement", label: "En traitement", bg: "rgba(243,156,18,0.18)",  color: "#F39C12" }, // orange
   { value: "Inscrit au programme",   label: "Inscrit",       bg: "rgba(127,119,221,0.18)", color: "#7F77DD" }, // violet
-  { value: "Converti",               label: "Converti",      bg: "rgba(74,222,128,0.18)",  color: "#4ade80" }, // vert
+  { value: "Converti",               label: "Converti",      bg: "rgba(22,163,74,0.12)",   color: "#16a34a" }, // vert
 ];
 
 const STAGE_BY_VALUE = Object.fromEntries(STAGES.map((s) => [s.value, s]));
@@ -49,11 +50,12 @@ function StageBadge({ statut }) {
 }
 
 /** Petit <select> réutilisable, stylé cohérent avec le dashboard sombre. */
-function Select({ value, onChange, children, className = "" }) {
+function Select({ value, onChange, children, className = "", title }) {
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
+      title={title}
       className={`rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer ${className}`}
       style={{
         background:  "var(--db-surface-hover)",
@@ -89,6 +91,30 @@ function exportCsv(leads) {
 }
 
 const TH = "px-3 py-2 text-[10px] font-semibold uppercase tracking-widest";
+
+function formatNotificationToast(notifications = {}) {
+  const entries = Object.entries(notifications).filter(([, result]) => result?.status);
+  const sent = entries
+    .filter(([, result]) => result.status === "sent")
+    .map(([channel]) => channel);
+  const blocked = entries
+    .filter(([, result]) => ["skipped", "disabled"].includes(result.status))
+    .map(([channel]) => channel);
+  const failed = entries
+    .filter(([, result]) => result.status === "failed")
+    .map(([channel]) => channel);
+
+  if (sent.length) {
+    return `Étape mise à jour. Notification envoyée : ${sent.join(", ")}.`;
+  }
+  if (failed.length) {
+    return `Étape mise à jour, mais notification en échec : ${failed.join(", ")}.`;
+  }
+  if (blocked.length) {
+    return `Étape mise à jour. Notification non envoyée : ${blocked.join(", ")}.`;
+  }
+  return "Étape mise à jour. Notifications traitées.";
+}
 
 /**
  * @param {{ demo?: boolean }} props
@@ -155,7 +181,7 @@ export function LeadsManager({ demo = false }) {
       prev.map((l) => (l === lead ? { ...l, statut: newStage } : l))
     );
     try {
-      await changeLeadStage({
+      const result = await changeLeadStage({
         name:       lead.nom,
         telephone:  lead.telephone && lead.telephone !== "—" ? lead.telephone : null,
         email:      lead.email && lead.email !== "—" ? lead.email : null,
@@ -164,7 +190,12 @@ export function LeadsManager({ demo = false }) {
         new_stage:  newStage,
         odoo_lead_id: lead.id ?? null,
       });
-    } catch {
+      if (!result?.ok) {
+        throw new Error(result?.error || "Changement d'étape non confirmé");
+      }
+      toast.success(formatNotificationToast(result.notifications));
+    } catch (error) {
+      toast.error(error.message || "Impossible de changer l'étape du lead");
       // Échec → revert.
       setRawLeads((prev) =>
         prev.map((l) => (l === lead || l.id === lead.id ? { ...l, statut: oldStage } : l))
@@ -180,6 +211,22 @@ export function LeadsManager({ demo = false }) {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="space-y-4">
+      {/* ── Bandeau automatisation ──────────────────────────────── */}
+      <div
+        className="rounded-lg border px-4 py-2.5 flex items-center gap-2 text-[12px] font-medium"
+        style={{
+          background:  "rgba(243,156,18,0.07)",
+          borderColor: "rgba(243,156,18,0.3)",
+          color:       "var(--db-text-muted)",
+        }}
+      >
+        <span style={{ color: "var(--db-accent)" }}>⚡</span>
+        <span>
+          <strong style={{ color: "var(--db-accent)" }}>Automatisation active</strong>
+          {" "}— chaque changement de statut déclenche automatiquement une notification (email / WhatsApp) au lead.
+        </span>
+      </div>
+
       {/* ── Barre de filtres ─────────────────────────────────────── */}
       <div
         className="db-card rounded-xl border p-3 flex flex-wrap items-center gap-2.5"
@@ -337,6 +384,7 @@ export function LeadsManager({ demo = false }) {
                           value={canonStage(l.statut)}
                           onChange={(v) => onStageChange(l, v)}
                           className="!py-1 text-[11px]"
+                          title="Changer l’étape → envoie automatiquement la notification correspondante"
                         >
                           {STAGES.map((s) => (
                             <option key={s.value} value={s.value}>{s.label}</option>

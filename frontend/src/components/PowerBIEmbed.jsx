@@ -13,16 +13,16 @@ export default function PowerBIEmbed() {
         alignItems: "center",
         justifyContent: "center",
         height: "400px",
-        background: "#161b27",
+        background: "var(--db-surface)",
         borderRadius: "12px",
-        border: "0.5px solid #2a2f3e",
+        border: "0.5px solid var(--db-border)",
         gap: "12px"
       }}>
         <span style={{ fontSize: "32px" }}>📊</span>
-        <p style={{ color: "#94a3b8", fontSize: "14px", margin: 0 }}>
+        <p style={{ color: "var(--db-text-muted)", fontSize: "14px", margin: 0 }}>
           Dashboard Power BI non configuré
         </p>
-        <p style={{ color: "#64748b", fontSize: "12px", margin: 0 }}>
+        <p style={{ color: "var(--db-text-hint)", fontSize: "12px", margin: 0 }}>
           Ajoutez VITE_POWERBI_EMBED_URL dans votre fichier .env
         </p>
       </div>
@@ -38,11 +38,11 @@ export default function PowerBIEmbed() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#161b27",
+          background: "var(--db-surface)",
           borderRadius: "12px",
-          border: "0.5px solid #2a2f3e"
+          border: "0.5px solid var(--db-border)"
         }}>
-          <p style={{ color: "#94a3b8", fontSize: "14px" }}>
+          <p style={{ color: "var(--db-text-muted)", fontSize: "14px" }}>
             Chargement du dashboard...
           </p>
         </div>
@@ -57,7 +57,7 @@ export default function PowerBIEmbed() {
         onLoad={() => setLoading(false)}
         style={{
           borderRadius: "12px",
-          border: "0.5px solid #2a2f3e",
+          border: "0.5px solid var(--db-border)",
           display: loading ? "none" : "block"
         }}
       />

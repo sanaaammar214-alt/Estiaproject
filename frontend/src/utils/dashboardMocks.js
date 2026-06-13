@@ -25,7 +25,32 @@ const jour = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
-export const MOCK_LEADS = [];
+export const MOCK_LEADS = [
+  {
+    id: 9991,
+    nom: "Ali Benani",
+    telephone: "0612345678",
+    email: "ali@example.com",
+    programme: "Fikra",
+    programme_token: "Fikra",
+    pole: "B2G",
+    ville: "Casablanca",
+    date: "2026-06-10",
+    statut: "Nouveau lead",
+  },
+  {
+    id: 9992,
+    nom: "Salma El Fassi",
+    telephone: "0698765432",
+    email: "salma@example.com",
+    programme: "Twiza",
+    programme_token: "Twiza",
+    pole: "Twiza",
+    ville: "Rabat",
+    date: "2026-06-11",
+    statut: "Qualifié par ESTIA",
+  },
+];
 
 export const MOCK_CHATBOT_SESSIONS = [
   { session_id: "sess-3f8a1c2d", langue: "fr",     programme_detecte: "Fikra",        messages: 8,  ville: "Casablanca", date: jour(0) },

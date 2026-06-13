@@ -46,6 +46,20 @@ export const SEGMENTS = [
 /** Canaux du générateur marketing (génération de texte). */
 export const CANAUX = ["WhatsApp", "Email", "SMS"];
 
+/**
+ * Objectifs de communication du générateur marketing.
+ * Pilote le ton et le but du message rédigé par ESTIA (voir backend
+ * api/routes/odoo_dashboard.py::_MARKETING_SYSTEM et _fallback_marketing).
+ */
+export const TYPES_MESSAGE = [
+  "Invitation",
+  "Rappel",
+  "Relance - données manquantes",
+  "Félicitations",
+  "Suivi",
+  "Promotion",
+];
+
 /** Options du slicer Période (filtrage client des leads par date). */
 export const PERIODES = [
   { id: "tout", label: "Tout" },

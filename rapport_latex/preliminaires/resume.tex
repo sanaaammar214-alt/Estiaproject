@@ -1,0 +1,45 @@
+%==============================================================================
+%  RÉSUMÉ
+%==============================================================================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\markboth{Résumé}{}
+\thispagestyle{plain}
+
+Station~A, incubateur entrepreneurial marocain basé à Rabat, accompagne chaque
+année un grand nombre de porteurs de projets à travers une douzaine de
+programmes aux critères d'éligibilité distincts. Cette richesse devient toutefois
+une source de friction : les candidats peinent à identifier le dispositif qui
+leur correspond, les demandes d'information se multiplient en français, en arabe
+standard et en darija, et la qualification manuelle des prospects mobilise un
+temps considérable. Le présent projet de fin d'études répond à cette
+problématique par la conception et la réalisation d'\textbf{ESTIA}, un assistant
+conversationnel intelligent qui guide l'utilisateur de l'idée jusqu'à la
+candidature, puis transmet automatiquement le prospect qualifié au système de
+gestion de la relation client de l'incubateur.
+
+Sur le plan technique, ESTIA repose sur une architecture \textbf{RAG}
+(\textit{Retrieval-Augmented Generation}) : une base de connaissances métier,
+rédigée en Markdown et découpée en fragments sémantiques, est vectorisée par un
+modèle d'\textit{embedding} multilingue (\texttt{multilingual-e5-base}) puis
+stockée dans une base vectorielle ChromaDB ; à chaque question, les fragments les
+plus pertinents sont récupérés et injectés dans le contexte d'un grand modèle de
+langage qui rédige une réponse \textit{ancrée}, dans la langue de l'utilisateur.
+Un moteur de règles déterministe oriente l'entrepreneur vers le bon programme,
+tandis qu'une conversation en trois phases (découverte, recommandation, collecte)
+transforme l'échange en prospect structuré. Les prospects sont synchronisés dans
+Odoo~CRM, et un tableau de bord décisionnel restitue les statistiques, des
+prévisions simples et un générateur de campagnes marketing assisté par
+intelligence artificielle.
+
+La démarche a été conduite de façon agile, avec une couche de \textit{fine-tuning}
+d'\textit{embedding} démontrant, à titre de preuve de faisabilité, l'apport d'une
+adaptation au jargon métier et à la darija. La solution livrée — API
+\textsc{FastAPI}, interface \textsc{React} et intégration CRM — constitue un socle
+fonctionnel, multilingue et extensible pour la digitalisation de
+l'accompagnement entrepreneurial.
+
+\vspace{0.6cm}
+\noindent\textbf{Mots clés :} intelligence artificielle, RAG, grand modèle de
+langage, base vectorielle, chatbot multilingue, FastAPI, React, Odoo CRM,
+incubateur entrepreneurial.

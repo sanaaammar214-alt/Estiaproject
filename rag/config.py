@@ -30,7 +30,7 @@ COLLECTION_NAME = "stationa_kb"
 # préfixes "query:" / "passage:" (gérés par _E5Embeddings dans ingest.py).
 EMBEDDING_MODEL = "intfloat/multilingual-e5-base"
 # LLM : Groq (gratuit en dev).
-LLM_MODEL = "llama-3.1-8b-instant"
+LLM_MODEL = "llama-3.3-70b-versatile"
 #
 # PROD (soutenance) — basculer vers :
 #   EMBEDDING_MODEL = "voyage-3"        # langchain_voyageai.VoyageAIEmbeddings

@@ -277,6 +277,9 @@ def _norm_stage(stage: str) -> str:
     decomposed = unicodedata.normalize("NFD", (stage or "").lower())
     return "".join(c for c in decomposed if unicodedata.category(c) != "Mn").strip()
 
+# ⚠️ NOTE : Cet endpoint est conservé pour usage external (webhooks Odoo futurs).
+# Le dashboard frontend utilise maintenant POST /dashboard/leads/stage (qui persiste
+# dans Odoo + déclenche les notifications). Ne pas supprimer ce endpoint.
 @app.post("/crm/stage-changed")
 def crm_stage_changed(request: StageChangedRequest) -> dict:
     try:

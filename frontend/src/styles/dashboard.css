@@ -1,49 +1,52 @@
 /* =========================================================
-   STATIONIA — Dark Analytics Dashboard tokens
-   Applied when an ancestor has data-theme="dark"
+   STATIONIA — Light Analytics Dashboard tokens
+   Station A light theme: accent orange #E8611A,
+   fond blanc #FFFFFF, fond doux #FFF8F4, texte #1a1a2e.
 
-   Also overrides the existing Tailwind v4 @theme vars so that
-   legacy components (Tile, ProgrammeBars, etc.) adapt to dark
-   mode automatically without any code changes.
+   Appliqués sur :root, [data-theme="light"] et [data-theme="dark"]
+   (les trois pointent vers les mêmes valeurs claires) pour éviter
+   toute régression si l'attribut data-theme est présent ou absent.
    ========================================================= */
 
+:root,
+[data-theme="light"],
 [data-theme="dark"] {
-  /* ── New db-* design tokens ───────────────────────────── */
-  --db-bg:             #0f1117;
-  --db-surface:        #161b27;
-  --db-surface-hover:  #1e2638;
-  --db-border:         #2a2f3e;
-  --db-text:           #e2e8f0;
-  --db-text-muted:     #94a3b8;
-  --db-text-hint:      #64748b;
-  --db-accent:         #F39C12;
-  --db-accent-blue:    #378ADD;
-  --db-accent-green:   #1D9E75;
+  /* ── db-* design tokens ───────────────────────────── */
+  --db-bg:             #FFF8F4;
+  --db-surface:        #FFFFFF;
+  --db-surface-hover:  #F5F5F5;
+  --db-border:         #E8E8E8;
+  --db-text:           #1a1a2e;
+  --db-text-muted:     #555555;
+  --db-text-hint:      #999999;
+  --db-accent:         #E8611A;
+  --db-accent-blue:    #4A90D9;
+  --db-accent-green:   #00A896;
   --db-accent-purple:  #7F77DD;
-  --db-success:        #4ade80;
+  --db-success:        #00C896;
   --db-danger:         #f87171;
 
   /* ── Override Tailwind v4 @theme vars so legacy components
-        (Tile, ProgrammeBars, LeadsTable …) go dark for free ── */
-  --color-bg:          #0f1117;
-  --color-bg-soft:     #0f1117;
-  --color-surface:     #161b27;
-  --color-surface-2:   #1e2638;
-  --color-border:      #2a2f3e;
-  --color-text:        #e2e8f0;
-  --color-muted:       #94a3b8;
-  --color-muted-2:     #64748b;
-  --color-accent:      #F39C12;
-  --color-accent-soft: rgba(243, 156, 18, 0.12);
-  --color-navy:        #1e2638;
-  --color-success:     #4ade80;
+        (Tile, ProgrammeBars, LeadsTable …) go light for free ── */
+  --color-bg:          #FFF8F4;
+  --color-bg-soft:     #FFF8F4;
+  --color-surface:     #FFFFFF;
+  --color-surface-2:   #F5F5F5;
+  --color-border:      #E8E8E8;
+  --color-text:        #1a1a2e;
+  --color-muted:       #555555;
+  --color-muted-2:     #999999;
+  --color-accent:      #E8611A;
+  --color-accent-soft: rgba(232, 97, 26, 0.12);
+  --color-navy:        #F5F5F5;
+  --color-success:     #00C896;
 }
 
-/* ── Dark scrollbar ─────────────────────────────────────── */
-[data-theme="dark"] *::-webkit-scrollbar        { width: 5px; height: 5px; }
-[data-theme="dark"] *::-webkit-scrollbar-track  { background: transparent; }
-[data-theme="dark"] *::-webkit-scrollbar-thumb  { background: #2a2f3e; border-radius: 9999px; }
-[data-theme="dark"] *::-webkit-scrollbar-thumb:hover { background: #3a4050; }
+/* ── Light scrollbar ─────────────────────────────────────── */
+:root *::-webkit-scrollbar        { width: 5px; height: 5px; }
+:root *::-webkit-scrollbar-track  { background: transparent; }
+:root *::-webkit-scrollbar-thumb  { background: #E0E0E0; border-radius: 9999px; }
+:root *::-webkit-scrollbar-thumb:hover { background: #CCCCCC; }
 
 /* ── Skeleton shimmer ───────────────────────────────────── */
 @keyframes db-shimmer {
@@ -53,9 +56,9 @@
 .db-skeleton {
   background: linear-gradient(
     90deg,
-    #161b27 0%, #161b27 25%,
-    #1e2638 50%,
-    #161b27 75%, #161b27 100%
+    #F5F5F5 0%, #F5F5F5 25%,
+    #FFFFFF 50%,
+    #F5F5F5 75%, #F5F5F5 100%
   );
   background-size: 800px 100%;
   animation: db-shimmer 1.6s ease-in-out infinite;
@@ -71,13 +74,13 @@
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 .db-card:hover {
-  border-color: #3a4050 !important;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+  border-color: #E8E8E8 !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
 }
 
 /* ── Focus ring (a11y) ───────────────────────────────────── */
-[data-theme="dark"] button:focus-visible,
-[data-theme="dark"] a:focus-visible {
-  outline: 2px solid #F39C12;
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #E8611A;
   outline-offset: 2px;
 }

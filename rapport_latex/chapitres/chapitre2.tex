@@ -1,0 +1,461 @@
+%==============================================================================
+%  CHAPITRE 2 — ANALYSE ET CONCEPTION
+%==============================================================================
+\chapter{Analyse et conception}
+\label{chap:conception}
+
+\section*{Introduction du chapitre}
+\addcontentsline{toc}{section}{Introduction du chapitre}
+
+Après avoir cerné le besoin, ce chapitre formalise la solution avant tout
+développement. Il commence par l'\textbf{étude fonctionnelle} : identification
+des acteurs, recensement des besoins fonctionnels et non fonctionnels. Il précise
+ensuite la \textbf{méthode et le langage de modélisation} retenus, puis déroule
+l'\textbf{étude conceptuelle} à travers les diagrammes \ac{UML} (cas
+d'utilisation, séquence, activité, classes) et l'\textbf{architecture générale}
+du système. L'objectif est de disposer d'une spécification claire, traçable et
+discutable, qui servira de référence à la phase de réalisation.
+
+%------------------------------------------------------------------------------
+\section{Étude fonctionnelle}
+\label{sec:fonctionnel}
+
+\subsection{Identification des acteurs}
+
+Le système met en jeu des acteurs humains et des systèmes externes. On distingue
+les acteurs \textbf{principaux}, qui déclenchent les cas d'utilisation, des
+acteurs \textbf{secondaires}, sollicités par le système.
+
+\begin{table}[H]
+\centering
+\caption{Acteurs du système}
+\label{tab:acteurs}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|c|X|}
+\hline
+\rowcolor{stationnavy!8}
+Acteur & Type & Rôle \\
+\hline
+Porteur de projet & Principal & Dialogue avec ESTIA, reçoit une recommandation, dépose sa candidature. \\
+\hline
+Chargé de programme & Principal & Consulte le tableau de bord, suit et qualifie les prospects, lance des campagnes. \\
+\hline
+Modèle de langage (LLM) & Secondaire & Génère les réponses et extrait le profil (Groq / Claude). \\
+\hline
+Base vectorielle (ChromaDB) & Secondaire & Fournit les fragments de connaissances pertinents. \\
+\hline
+Odoo CRM & Secondaire & Persiste les prospects, gère le pipeline commercial. \\
+\hline
+Passerelles de notification & Secondaire & Acheminent les messages WhatsApp / e-mail. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Besoins fonctionnels}
+\label{sec:bf}
+
+Les besoins fonctionnels décrivent \emph{ce que le système doit faire}. Ils ont
+été regroupés par domaine et sont présentés dans \autoref{tab:bf}. La colonne
+\og Priorité \fg{} suit la méthode MoSCoW (\textit{Must}, \textit{Should},
+\textit{Could}).
+
+\begin{table}[H]
+\centering
+\caption{Besoins fonctionnels}
+\label{tab:bf}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Réf.} & \textbf{Besoin fonctionnel} & \textbf{Prio.} \\
+\hline
+BF1 & Ingérer la base de connaissances métier et l'indexer dans une base vectorielle. & Must \\
+\hline
+BF2 & Répondre à une question en langage naturel, ancrée dans la base (RAG). & Must \\
+\hline
+BF3 & Détecter automatiquement la langue (français / arabe / darija) et répondre dans cette langue. & Must \\
+\hline
+BF4 & Refuser de répondre (\og je n'ai pas cette information \fg{}) hors du périmètre connu. & Must \\
+\hline
+BF5 & Conduire un dialogue en trois phases : découverte, recommandation, collecte. & Must \\
+\hline
+BF6 & Recommander un programme de façon déterministe à partir des mots-clés du profil. & Must \\
+\hline
+BF7 & Extraire un profil structuré (profil, secteur, besoin, ville, e-mail) au format JSON. & Should \\
+\hline
+BF8 & Enregistrer un prospect et le synchroniser dans Odoo CRM. & Must \\
+\hline
+BF9 & Notifier le prospect / l'équipe (WhatsApp, e-mail) lors d'événements clés. & Should \\
+\hline
+BF10 & Restituer des statistiques, prévisions et alertes dans un tableau de bord. & Should \\
+\hline
+BF11 & Générer un message de campagne marketing assisté par IA. & Could \\
+\hline
+BF12 & Répondre automatiquement aux messages WhatsApp entrants (webhook). & Could \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Besoins non fonctionnels}
+\label{sec:bnf}
+
+Les besoins non fonctionnels qualifient \emph{comment} le système doit se
+comporter. Ils ont fortement orienté l'architecture.
+
+\begin{table}[H]
+\centering
+\caption{Besoins non fonctionnels}
+\label{tab:bnf}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Catégorie & Exigence \\
+\hline
+Fiabilité & Aucune information inventée ; repli explicite localisé hors périmètre. \\
+\hline
+Robustesse & \textbf{Dégradation gracieuse} : si Odoo, le LLM ou les notifications sont indisponibles, le service ne tombe jamais (HTTP 500 évité). \\
+\hline
+Performance & Latence de réponse conversationnelle ; récupération vectorielle à \(k=5\) ; LLM à faible latence (Groq) en dev. \\
+\hline
+Multilinguisme & Support natif français / arabe standard / darija (graphie arabe et latine). \\
+\hline
+Sécurité & Cloisonnement des clés API (\texttt{.env}), \ac{CORS} restreint au front, accès tableau de bord protégé. \\
+\hline
+Maintenabilité & Connaissances éditables en Markdown ; configuration centralisée ; séparation dev/prod. \\
+\hline
+Extensibilité & Ajout d'un programme ou d'un canal de notification sans refonte. \\
+\hline
+Ergonomie & Interface mono-page réactive, charte graphique cohérente, accessibilité mobile. \\
+\hline
+\end{tabularx}
+\end{table}
+
+%------------------------------------------------------------------------------
+\section{Méthode et langage de modélisation}
+\label{sec:uml}
+
+Le système relevant d'une application interactive orientée objet, le langage
+\textbf{\ac{UML}} a été retenu pour la modélisation : il offre un vocabulaire
+standard et des vues complémentaires (statique et dynamique) bien adaptées à la
+communication avec les encadrants. Concrètement, quatre diagrammes ont été
+mobilisés :
+
+\begin{itemize}[leftmargin=*]
+  \item le \textbf{diagramme de cas d'utilisation} pour le périmètre fonctionnel ;
+  \item les \textbf{diagrammes de séquence} pour les scénarios dynamiques clés ;
+  \item le \textbf{diagramme d'activité} pour la logique conversationnelle en
+  trois phases ;
+  \item le \textbf{diagramme de classes} pour la structure statique et le modèle
+  de données.
+\end{itemize}
+
+Pour la partie spécifiquement \textit{data}, ces vues \ac{UML} ont été complétées
+par un \textbf{schéma de flux} (\textit{data flow}) décrivant le pipeline \ac{RAG}
+(présenté en \autoref{sec:archi}), plus parlant qu'un diagramme objet pour
+représenter la circulation des vecteurs.
+
+%------------------------------------------------------------------------------
+\section{Étude conceptuelle}
+\label{sec:concept}
+
+\subsection{Diagramme de cas d'utilisation}
+\label{sec:usecase}
+
+\figref{fig:usecase} présente la vue globale des cas d'utilisation. Le porteur de
+projet interagit avec le cœur conversationnel ; le chargé de programme exploite
+le volet décisionnel ; les systèmes externes (LLM, ChromaDB, Odoo, passerelles)
+sont sollicités en arrière-plan.
+
+\begin{figure}[H]
+\centering
+\tikzexternaldisable % figure avec \tikz imbriqué (bonhommes) : rendu en ligne
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[node distance=6mm and 22mm]
+% systeme
+\node[draw=stationnavy,rounded corners,minimum width=72mm,minimum height=72mm,
+      label={[font=\bfseries\small,stationnavy]north:Système ESTIA}] (sys) {};
+% acteurs
+\node[actor,left=30mm of sys.west,yshift=22mm] (porteur) {\stickfig\\Porteur\\de projet};
+\node[actor,left=30mm of sys.west,yshift=-22mm] (charge) {\stickfig\\Chargé de\\programme};
+\node[actor,right=26mm of sys.east,yshift=26mm] (llm) {\stickfig\\LLM};
+\node[actor,right=26mm of sys.east] (chroma) {\stickfig\\ChromaDB};
+\node[actor,right=26mm of sys.east,yshift=-26mm] (odoo) {\stickfig\\Odoo CRM};
+% cas
+\node[uc] (u1) at ([yshift=28mm]sys.center) {Dialoguer avec ESTIA};
+\node[uc] (u2) at ([yshift=16mm]sys.center) {Recevoir une recommandation};
+\node[uc] (u3) at ([yshift=4mm]sys.center) {Déposer une candidature};
+\node[uc] (u4) at ([yshift=-8mm]sys.center) {Consulter le tableau de bord};
+\node[uc] (u5) at ([yshift=-20mm]sys.center) {Suivre / qualifier un prospect};
+\node[uc] (u6) at ([yshift=-32mm]sys.center) {Générer une campagne marketing};
+% liens acteur principal
+\draw (porteur) -- (u1); \draw (porteur) -- (u2); \draw (porteur) -- (u3);
+\draw (charge) -- (u4); \draw (charge) -- (u5); \draw (charge) -- (u6);
+% liens acteurs secondaires
+\draw[dashed] (u1) -- (llm); \draw[dashed] (u1) -- (chroma);
+\draw[dashed] (u3) -- (odoo); \draw[dashed] (u5) -- (odoo);
+\end{tikzpicture}
+\end{adjustbox}
+\tikzexternalenable
+\caption{Diagramme de cas d'utilisation global}
+\label{fig:usecase}
+\end{figure}
+
+\subsubsection{Description détaillée d'un cas critique : « Dialoguer avec ESTIA »}
+
+Le cas d'utilisation central est décrit textuellement dans
+\autoref{tab:uc-dialoguer}, avec son scénario nominal, ses variantes et ses
+exceptions.
+
+\begin{table}[H]
+\centering
+\caption{Fiche descriptive du cas d'utilisation « Dialoguer avec ESTIA »}
+\label{tab:uc-dialoguer}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Rubrique & Contenu \\
+\hline
+Acteur principal & Porteur de projet. \\
+\hline
+Pré-conditions & La base vectorielle est ingérée ; l'API est disponible. \\
+\hline
+Post-conditions & Une réponse ancrée est renvoyée ; l'historique de session est mis à jour. \\
+\hline
+Scénario nominal & 1) L'utilisateur saisit une question. 2) Le système détecte la langue. 3) Il récupère les 5 fragments les plus pertinents. 4) Il construit le contexte et interroge le LLM en respectant la phase courante. 5) Il renvoie la réponse et les sources. \\
+\hline
+Variantes & (3a) Question en darija translittérée : la détection latine s'active. (4a) Phase 2 atteinte : un programme est recommandé. \\
+\hline
+Exceptions & (E1) Information absente du contexte $\rightarrow$ message de repli localisé. (E2) LLM indisponible $\rightarrow$ message de repli gracieux. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Diagrammes de séquence}
+\label{sec:sequence}
+
+\subsubsection{Scénario 1 — Question/réponse RAG}
+
+\figref{fig:seq-chat} détaille les échanges lors d'un appel à l'endpoint
+\texttt{/chat}. On y voit le nettoyage du marqueur de langue avant la recherche
+vectorielle — un point de conception important, car injecter ce marqueur dans le
+vecteur dégradait le rappel cross-lingue.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\def\ya{0} \def\yb{-7.2}
+% lifelines
+\foreach \x/\name in {0/Utilisateur, 3/API \texttt{/chat}, 6.2/Retriever, 9/ChromaDB, 11.6/LLM} {
+  \node[box,minimum width=20mm] (h\x) at (\x,0) {\name};
+  \draw[dashed,stationgrey] (\x,-0.5) -- (\x,\yb);
+}
+\newcommand{\msg}[4]{\draw[flow] (#1,#3) -- node[above,font=\scriptsize]{#4} (#2,#3);}
+\newcommand{\rmsg}[4]{\draw[flowo,dashed] (#1,#3) -- node[above,font=\scriptsize]{#4} (#2,#3);}
+\msg{0}{3}{-1}{question (FR/AR/darija)}
+\node[font=\scriptsize,align=left] at (3,-1.55) {détecte langue,\\ajoute [LANGUE: xx]};
+\msg{3}{6.2}{-2.3}{requête nettoyée}
+\msg{6.2}{9}{-3.0}{similarity\_search ($k{=}5$)}
+\rmsg{9}{6.2}{-3.7}{top-5 chunks + scores}
+\rmsg{6.2}{3}{-4.4}{documents}
+\node[font=\scriptsize,align=left] at (3,-4.95) {construit contexte\\+ indice de phase};
+\msg{3}{11.6}{-5.7}{prompt + contexte + historique}
+\rmsg{11.6}{3}{-6.4}{réponse ancrée}
+\rmsg{3}{0}{-7.0}{answer + sources + langue}
+\end{tikzpicture}
+\caption{Diagramme de séquence — traitement d'une question (\texttt{/chat})}
+\label{fig:seq-chat}
+\end{figure}
+
+\subsubsection{Scénario 2 — Dépôt de candidature et synchronisation CRM}
+
+\figref{fig:seq-lead} illustre la création d'un prospect. Le point essentiel est
+la \textbf{non-blocance} : la réponse à l'utilisateur n'attend jamais Odoo ni les
+notifications ; toute défaillance est capturée et journalisée.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\def\yb{-6.4}
+\foreach \x/\name in {0/Front React, 3.2/API \texttt{/lead}, 6.6/Odoo CRM, 10/Notifications} {
+  \node[box,minimum width=22mm] (h\x) at (\x,0) {\name};
+  \draw[dashed,stationgrey] (\x,-0.5) -- (\x,\yb);
+}
+\newcommand{\msg}[4]{\draw[flow] (#1,#3) -- node[above,font=\scriptsize]{#4} (#2,#3);}
+\newcommand{\rmsg}[4]{\draw[flowo,dashed] (#1,#3) -- node[above,font=\scriptsize]{#4} (#2,#3);}
+\msg{0}{3.2}{-1}{POST lead (profil + programme)}
+\node[font=\scriptsize] at (3.2,-1.5) {normalise programme};
+\msg{3.2}{6.6}{-2.3}{sync\_lead (best-effort)}
+\rmsg{6.6}{3.2}{-3.0}{odoo\_lead\_id / unavailable}
+\msg{3.2}{10}{-3.9}{notify\_lead\_created (best-effort)}
+\rmsg{10}{3.2}{-4.6}{statut envois}
+\rmsg{3.2}{0}{-5.6}{201 Created \{id, odoo\_status\}}
+\node[font=\scriptsize,align=center,stationorange] at (5,-6.1)
+  {try/except : Odoo ou notifs en échec $\Rightarrow$ le lead n'est jamais bloqué};
+\end{tikzpicture}
+\caption{Diagramme de séquence — création d'un prospect et synchronisation Odoo}
+\label{fig:seq-lead}
+\end{figure}
+
+\subsection{Diagramme d'activité — la conversation en trois phases}
+\label{sec:activite}
+
+La logique conversationnelle d'ESTIA est gouvernée par un automate à trois phases
+piloté par le nombre de messages de l'utilisateur. \figref{fig:activite} en donne
+le diagramme d'activité.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=8mm,font=\small,
+   act/.style={box,minimum width=46mm},
+   dec/.style={diamond,aspect=2,draw=stationorange,fill=stationorange!12,align=center,font=\footnotesize,inner sep=1pt}]
+\node[circle,fill=stationnavy,minimum size=5mm] (start){};
+\node[act,below=of start] (recv){Recevoir un message};
+\node[dec,below=of recv] (d1){tour $\leq 4$ ?};
+\node[act,below=of d1] (p1){\textbf{Phase 1 — Découverte}\\une seule relance,\\aucun programme cité};
+\node[dec,below=10mm of p1] (d2){tour $= 5$ ?};
+\node[act,below=of d2] (p2){\textbf{Phase 2 — Recommandation}\\annonce LE programme\\(règles déterministes)};
+\node[dec,below=10mm of p2] (d3){profil $\geq 65\%$ ?};
+\node[act,below=of d3] (p3){\textbf{Phase 3 — Collecte}\\nom $\rightarrow$ téléphone $\rightarrow$ e-mail\\(un champ à la fois)};
+\node[circle,draw=stationnavy,fill=white,minimum size=5mm,below=of p3] (end){};
+\node[circle,fill=stationnavy,minimum size=6.5mm,below=of p3,yshift=1mm]{};
+
+\draw[flow] (start)--(recv);
+\draw[flow] (recv)--(d1);
+\draw[flow] (d1)-- node[right,font=\scriptsize]{oui} (p1);
+\draw[flow] (p1.east) -- ++(3.4,0) |- (recv.east);
+\draw[flow] (d1.east) -- node[above,font=\scriptsize]{non} ++(3.0,0) |- (d2.east);
+\draw[flow] (d2)-- node[right,font=\scriptsize]{oui}(p2);
+\draw[flow] (d2.west) -- node[above,font=\scriptsize]{non}++(-2.8,0) |- (d3.west);
+\draw[flow] (p2.east) -- ++(3.4,0) |- (recv.east);
+\draw[flow] (d3)-- node[right,font=\scriptsize]{oui}(p3);
+\draw[flow] (d3.west) -- node[above,font=\scriptsize]{non (relance)}++(-2.8,0) |- (p1.west);
+\draw[flow] (p3)--(end);
+\end{tikzpicture}
+\caption{Diagramme d'activité — automate conversationnel à trois phases}
+\label{fig:activite}
+\end{figure}
+
+\subsection{Diagramme de classes et modèle de données}
+\label{sec:classes}
+
+Le système n'utilise pas de base de données relationnelle propre : la persistance
+métier est déléguée à Odoo, et les connaissances vivent dans la base vectorielle.
+Le modèle objet décrit donc surtout les \textbf{schémas d'échange} (validés par
+Pydantic) et les \textbf{services}. \figref{fig:classes} en présente une vue
+simplifiée.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  class/.style={rectangle,draw=stationnavy,fill=white,align=left,inner sep=4pt},
+  title/.style={font=\bfseries\footnotesize}]
+
+\def\sep{\\[1pt]\rule{30mm}{0.3pt}\\[1pt]}
+\node[class] (chat) {
+  \textbf{ChatRequest}\sep
+  message : str\\session\_id : str\\language : str\\history : List
+};
+\node[class,right=14mm of chat] (resp) {
+  \textbf{ChatResponse}\sep
+  answer : str\\sources : List\\sources\_detailed : List\\language : str
+};
+\node[class,below=10mm of chat] (lead) {
+  \textbf{Lead}\sep
+  name : str\\telephone : str\\email : str\\ville : str\\secteur : str\\programme : str
+};
+\node[class,right=14mm of lead] (prof) {
+  \textbf{ProfileResponse}\sep
+  profil : enum\\secteur : enum\\besoin : enum\\programme\_recommande : enum\\confiance : float
+};
+\node[class,below=10mm of lead] (svc) {
+  \textbf{RAGChain}\sep
+  +answer(q, lang, hist)\\-retrieve\_with\_scores()\\-build\_context()
+};
+\node[class,right=14mm of svc] (rec) {
+  \textbf{RecommendationEngine}\sep
+  +infer\_programme(text)\\+recommendation\_reason()
+};
+\node[class,below=10mm of svc] (odoo) {
+  \textbf{OdooClient / CRM}\sep
+  +authenticate()\\+sync\_lead(lead, prog)\\+update\_lead\_stage()
+};
+
+\draw[flow] (svc) -- (chat);
+\draw[flow] (svc) -- (resp);
+\draw[flow] (svc) -- (rec);
+\draw[flow] (lead) -- (odoo);
+\draw[flow] (prof) -- (rec);
+\end{tikzpicture}
+\caption{Diagramme de classes simplifié (schémas d'échange et services)}
+\label{fig:classes}
+\end{figure}
+
+Le \textbf{schéma de la base vectorielle} mérite une mention spécifique : chaque
+\textit{chunk} y est stocké sous la forme d'un triplet \(\langle\) texte,
+vecteur, métadonnées \(\rangle\). Les métadonnées (titre, catégorie, source,
+section) sont aplaties en types primitifs, seuls acceptés par ChromaDB, et
+servent à la fois au filtrage et à l'affichage des sources dans la réponse.
+
+%------------------------------------------------------------------------------
+\section{Architecture générale}
+\label{sec:archi}
+
+L'architecture est organisée en \textbf{couches} clairement séparées, ce qui
+favorise la maintenabilité et l'extensibilité. \figref{fig:archi} en donne la vue
+d'ensemble : une couche de présentation (React), une couche service (FastAPI),
+le cœur RAG, et les systèmes externes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=8mm and 12mm,font=\small]
+% presentation
+\node[boxt,minimum width=34mm] (front) {Front React\\(SPA, widget)};
+\node[boxt,right=of front,minimum width=30mm] (dash) {Tableau de bord\\décisionnel};
+% api
+\node[boxo,below=16mm of front,minimum width=80mm] (api)
+  {API FastAPI\\\scriptsize /chat \;\textbullet\; /profile \;\textbullet\; /lead \;\textbullet\; /dashboard/* \;\textbullet\; /webhook/whatsapp};
+% coeur RAG
+\node[box,below=of api,xshift=-26mm,minimum width=30mm] (chain) {Chaîne RAG\\(LangChain)};
+\node[box,below=of api,xshift=26mm,minimum width=30mm] (reco) {Moteur de\\recommandation};
+\node[store,below=12mm of chain] (chroma) {ChromaDB};
+\node[box,right=of chroma,minimum width=26mm] (emb) {Embeddings\\e5-base};
+% externes
+\node[boxo,below=12mm of reco,minimum width=26mm] (llm) {LLM\\Groq / Claude};
+\node[box,below=14mm of api,xshift=46mm,minimum width=26mm] (odoo) {Odoo CRM};
+\node[box,below=of odoo,minimum width=26mm] (notif) {Notifications\\WhatsApp / e-mail};
+
+\draw[flow] (front) -- (api);
+\draw[flow] (dash) -- (api);
+\draw[flow] (api) -- (chain);
+\draw[flow] (api) -- (reco);
+\draw[flow] (chain) -- (chroma);
+\draw[flow] (chroma) -- (emb);
+\draw[flow] (chain) -- (llm);
+\draw[flow] (api) -- (odoo);
+\draw[flow] (odoo) -- (notif);
+\end{tikzpicture}
+\caption{Architecture générale en couches du système ESTIA}
+\label{fig:archi}
+\end{figure}
+
+Le \textbf{pipeline \ac{RAG}} proprement dit, qui constitue le cœur du système,
+suit la chaîne : \textit{question} \(\rightarrow\) détection de langue
+\(\rightarrow\) nettoyage \(\rightarrow\) \textit{embedding} de la requête
+\(\rightarrow\) recherche des plus proches voisins dans ChromaDB \(\rightarrow\)
+mise en forme du contexte \(\rightarrow\) \textit{prompt} \(\rightarrow\) \ac{LLM}
+\(\rightarrow\) post-traitement \(\rightarrow\) \textit{réponse ancrée}. Ce flux
+est détaillé au chapitre suivant, où chaque maillon est mis en regard de son
+implémentation.
+
+\section*{Conclusion du chapitre}
+\addcontentsline{toc}{section}{Conclusion du chapitre}
+
+Ce chapitre a transformé le besoin en une spécification structurée : acteurs,
+besoins fonctionnels et non fonctionnels, puis une conception \ac{UML} couvrant
+les vues statique et dynamique du système, jusqu'à l'architecture en couches. La
+conception fait ressortir deux choix structurants — le pilotage déterministe de
+la conversation et la dégradation gracieuse face aux dépendances externes — qui
+se retrouveront au cœur de la réalisation. Le chapitre suivant justifie les
+\textbf{technologies et outils} mobilisés pour concrétiser cette architecture.

@@ -1,0 +1,355 @@
+%==============================================================================
+%  CHAPITRE 1 — CONTEXTE GÉNÉRAL DU PROJET
+%==============================================================================
+\chapter{Contexte général du projet}
+\label{chap:contexte}
+
+\section*{Introduction du chapitre}
+\addcontentsline{toc}{section}{Introduction du chapitre}
+
+Ce premier chapitre pose les fondations du projet. Il présente d'abord
+l'\textbf{organisme d'accueil}, Station~A, son secteur, sa mission et son
+organisation interne, afin de comprendre le terrain sur lequel s'inscrit le
+travail. Il décrit ensuite la \textbf{présentation du projet} proprement dite :
+le contexte métier, la problématique précise à résoudre, les objectifs
+poursuivis et une étude de l'existant comparant les solutions actuelles. Il
+expose enfin la \textbf{méthodologie de gestion} retenue pour conduire le projet,
+ainsi que sa planification. L'enjeu de ce chapitre est de relier un besoin réel
+d'incubateur à une réponse technologique pertinente, et de justifier les grandes
+orientations qui structureront les chapitres suivants.
+
+%------------------------------------------------------------------------------
+\section{Présentation de l'organisme d'accueil}
+\label{sec:organisme}
+
+\subsection{Station~A : un incubateur entrepreneurial marocain}
+
+Station~A est une structure d'\textbf{accompagnement entrepreneurial} implantée à
+Rabat, dont la vocation est de faire émerger, de structurer et de faire grandir
+des projets portés par des entrepreneurs marocains. Elle s'inscrit dans la
+dynamique nationale de soutien à l'entrepreneuriat et à l'inclusion économique,
+en proposant un continuum d'accompagnement résumé par sa signature :
+\og de l'idée à l'entreprise \fg{}. L'incubateur ne se limite pas à un public
+unique : il s'adresse aussi bien à l'étudiant curieux de technologie qu'à la
+femme au foyer désireuse de valoriser un savoir-faire culinaire, à l'artisan
+souhaitant vendre en ligne, ou encore à la \ac{PME} cherchant à conquérir de
+nouveaux marchés.
+
+Cette ouverture se traduit par une offre organisée en \textbf{trois pôles}
+complémentaires, qui structurent à la fois l'activité de l'incubateur et,
+comme on le verra, le modèle analytique de son \ac{CRM} :
+
+\begin{itemize}[leftmargin=*]
+  \item le pôle \textbf{B2G} (\textit{Business to Government}), qui regroupe les
+  programmes adossés à des dispositifs publics et sociaux ;
+  \item le pôle \textbf{B2B/B2C}, dédié aux formations et services destinés aux
+  entreprises et aux particuliers ;
+  \item le pôle \textbf{Twiza}, centré sur l'économie solidaire et la mise en
+  marché de produits via une place de marché mutualisée.
+\end{itemize}
+
+\subsection{Mission, valeurs et secteur d'activité}
+
+La mission de Station~A peut se résumer en trois verbes : \textbf{détecter} les
+talents et les idées, \textbf{former} et structurer les porteurs de projets, puis
+\textbf{connecter} ces derniers aux financements, aux marchés et aux réseaux. Le
+secteur d'activité relève de l'\textit{accompagnement à la création
+d'entreprise}, à la croisée de la formation, du conseil et de l'animation
+territoriale. Quatre valeurs irriguent l'action de la structure et ont
+directement inspiré le ton de la solution développée :
+
+\begin{table}[H]
+\centering
+\caption{Valeurs de Station~A et traduction dans le projet ESTIA}
+\label{tab:valeurs}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Valeur & Traduction concrète dans ESTIA \\
+\hline
+Innovation & Recours à l'\ac{IA} générative et à une architecture \ac{RAG} de pointe. \\
+\hline
+Proximité & Dialogue chaleureux, multilingue (français, arabe, darija). \\
+\hline
+Inclusion & Prise en charge de profils variés, de l'étudiant à la femme au foyer. \\
+\hline
+Impact & Qualification automatisée des prospects et orientation vers le bon dispositif. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Organisation et service d'accueil}
+
+Sur le plan organisationnel, Station~A articule une direction générale, des
+pôles programmes alignés sur la segmentation B2G / B2B-B2C / Twiza, et des
+fonctions transverses (communication, suivi des bénéficiaires, partenariats).
+Le projet a été mené au sein de la cellule en charge de la \textbf{transformation
+digitale}, dont le rôle est d'outiller les équipes métier et d'améliorer le
+parcours des candidats. \figref{fig:organigramme} présente l'organigramme
+simplifié de la structure et situe le service d'accueil du stage.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small},level distance=14mm]
+\node[boxo,minimum width=42mm] (dg) {Direction générale};
+\node[box,below=of dg,xshift=-58mm,minimum width=30mm] (b2g) {Pôle B2G\\(programmes publics)};
+\node[box,below=of dg,minimum width=30mm] (b2b) {Pôle B2B/B2C\\(formations \& services)};
+\node[box,below=of dg,xshift=58mm,minimum width=30mm] (twiza) {Pôle Twiza\\(économie solidaire)};
+\node[boxt,below=24mm of dg,minimum width=46mm] (digit) {Cellule Transformation digitale\\\textit{(service d'accueil du stage)}};
+\draw[flow] (dg) -- (b2g);
+\draw[flow] (dg) -- (b2b);
+\draw[flow] (dg) -- (twiza);
+\draw[flowo,dashed] (dg) -- (digit);
+\draw[flowo,dashed] (b2g) -- (digit);
+\draw[flowo,dashed] (b2b) -- (digit);
+\draw[flowo,dashed] (twiza) -- (digit);
+\end{tikzpicture}
+\caption{Organigramme simplifié de Station~A et positionnement du service d'accueil}
+\label{fig:organigramme}
+\end{figure}
+
+%------------------------------------------------------------------------------
+\section{Présentation du projet}
+\label{sec:projet}
+
+\subsection{Contexte et problématique}
+\label{sec:problematique}
+
+L'offre de Station~A constitue à la fois sa principale richesse et son principal
+point de friction. Côté candidat, l'abondance des programmes — une douzaine de
+dispositifs aux critères distincts — rend l'orientation difficile : beaucoup de
+porteurs de projets ne savent tout simplement pas \emph{à quel programme ils sont
+éligibles}, ni \emph{par où commencer}. Côté incubateur, les équipes consacrent
+un temps disproportionné à répondre à des questions récurrentes (\og suis-je
+éligible ? \fg{}, \og quels documents fournir ? \fg{}, \og y a-t-il un
+financement ? \fg{}) et à qualifier manuellement chaque demande.
+
+Trois caractéristiques propres au terrain marocain aggravent cette difficulté :
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Le multilinguisme.} Les sollicitations arrivent en français, en
+  arabe standard, mais aussi — et surtout — en \textbf{darija}, parfois
+  translittérée en caractères latins (\textit{\og bghit nlance startup f domaine
+  dial e-commerce, ach ndir ? \fg{}}). Les outils génériques peinent à traiter
+  cette dernière, très peu représentée dans les corpus d'entraînement.
+  \item \textbf{Le jargon métier.} Les noms de programmes (\textit{Fikra},
+  \textit{Twiza}, \textit{Wajed}, \textit{INDH}\dots) sont des noms propres
+  qu'aucun modèle générique ne sait interpréter sans contexte.
+  \item \textbf{L'exigence de fiabilité.} Une information erronée sur un critère
+  d'éligibilité ou un montant de financement peut décourager un candidat
+  légitime, ou en engager un autre à tort. L'assistant ne peut donc pas
+  \emph{inventer}.
+\end{enumerate}
+
+La problématique se formule ainsi :
+
+\begin{quote}
+\itshape
+Comment concevoir un assistant capable d'accueillir un porteur de projet dans sa
+langue, de l'orienter de façon fiable vers le programme le plus adapté à son
+profil, puis de le transformer en prospect qualifié exploitable par les équipes,
+sans jamais produire d'information non fondée ?
+\end{quote}
+
+\subsection{Objectifs}
+\label{sec:objectifs}
+
+À partir de cette problématique, cinq objectifs \ac{SMART} ont été fixés. Ils
+sont récapitulés dans \autoref{tab:objectifs}.
+
+\begin{table}[H]
+\centering
+\caption{Objectifs SMART du projet}
+\label{tab:objectifs}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|c|X|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{N\textsuperscript{o}} & \textbf{Objectif} \\
+\hline
+O1 & Mettre en place un assistant conversationnel \textbf{multilingue}
+(français, arabe, darija) répondant uniquement à partir d'une base de
+connaissances validée, sans hallucination. \\
+\hline
+O2 & Orienter automatiquement chaque utilisateur vers \textbf{un} programme
+recommandé, de façon \textbf{déterministe} et reproductible. \\
+\hline
+O3 & Transformer la conversation en \textbf{prospect structuré} (nom, téléphone,
+e-mail, ville, secteur, programme) via un dialogue progressif en trois phases. \\
+\hline
+O4 & \textbf{Synchroniser} les prospects qualifiés dans un \ac{CRM} (Odoo) et
+restituer l'activité dans un \textbf{tableau de bord} décisionnel. \\
+\hline
+O5 & Démontrer, par une \ac{PoC} de \textbf{fine-tuning} d'\textit{embedding},
+qu'une adaptation au jargon métier et à la darija améliore la récupération. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Étude de l'existant et état de l'art}
+\label{sec:existant}
+
+\subsubsection{Analyse de l'existant chez Station~A}
+
+Avant le projet, l'accueil des candidats reposait sur trois canaux non outillés :
+un formulaire de contact générique, une page de \og foire aux questions \fg{}
+statique, et le traitement manuel des messages reçus par courriel et sur les
+réseaux sociaux. Ce dispositif souffrait de plusieurs faiblesses, synthétisées
+dans \autoref{tab:critique}.
+
+\begin{table}[H]
+\centering
+\caption{Critique de l'existant}
+\label{tab:critique}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Limite & Conséquence \\
+\hline
+Réponses manuelles & Délais longs, charge élevée pour les équipes, indisponibilité hors horaires. \\
+\hline
+FAQ statique & Information figée, non conversationnelle, illisible pour qui ignore le vocabulaire métier. \\
+\hline
+Pas de multilinguisme réel & Les demandes en darija restent mal prises en charge. \\
+\hline
+Aucune qualification automatique & Les prospects ne sont ni scorés ni structurés ni reliés au \ac{CRM}. \\
+\hline
+Aucune mesure & Absence de données consolidées sur l'origine et la nature des demandes. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{État de l'art : approches d'assistant conversationnel}
+
+Trois grandes familles de solutions auraient pu répondre au besoin. Nous les
+comparons ci-dessous afin de justifier le choix de l'architecture \ac{RAG}.
+
+\paragraph{a) Chatbots à scénarios (\textit{rule-based}).}
+Solutions de type arbre de décision (Landbot, formulaires conditionnels). Elles
+sont fiables et prévisibles, mais \textbf{rigides} : toute question hors-scénario
+échoue, et la maintenance explose avec la diversité des programmes. Le
+multilinguisme y est coûteux car chaque branche doit être traduite.
+
+\paragraph{b) \acp{LLM} génériques utilisés seuls.}
+Un modèle tel que GPT, Claude, Mistral ou LLaMA interrogé directement produit un
+langage naturel de grande qualité, mais \textbf{ignore les données de
+Station~A} et peut halluciner des critères ou des montants. Inacceptable pour un
+usage où la \emph{fiabilité} prime.
+
+\paragraph{c) Architecture \ac{RAG}.}
+Le \ac{RAG}, introduit par Lewis \textit{et al.}~\cite{lewis2020rag} et formalisé
+depuis dans plusieurs synthèses~\cite{gao2023ragsurvey}, combine le meilleur des
+deux mondes : il conserve la fluidité d'un \ac{LLM}, lui-même héritier de
+l'architecture \textit{Transformer}~\cite{vaswani2017attention}, tout en
+\textbf{ancrant} chaque réponse dans une base documentaire maîtrisée. L'information métier reste éditable par les équipes (de simples
+fichiers Markdown), sans ré-entraînement de modèle. C'est l'approche retenue.
+
+\begin{table}[H]
+\centering
+\caption{Comparatif des approches d'assistant conversationnel}
+\label{tab:comparatif-approches}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|l|c|c|c|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Critère} & \textbf{Scénarios} & \textbf{LLM seul} & \textbf{RAG} \\
+\hline
+Fluidité du langage & Faible & Élevée & Élevée \\
+\hline
+Fiabilité (anti-hallucination) & Élevée & Faible & Élevée \\
+\hline
+Mise à jour du contenu & Lourde & Impossible & Simple (Markdown) \\
+\hline
+Multilinguisme / darija & Coûteux & Variable & Bon \\
+\hline
+Couverture des questions ouvertes & Faible & Élevée & Élevée \\
+\hline
+\rowcolor{stationorange!12}
+\textbf{Adéquation au besoin} & Moyenne & Faible & \textbf{Forte} \\
+\hline
+\end{tabularx}
+\end{table}
+
+Le choix du \ac{LLM} générateur a, lui aussi, fait l'objet d'un arbitrage. En
+phase de développement, le modèle \texttt{llama-3.3-70b-versatile} servi par
+l'infrastructure Groq a été retenu pour sa gratuité et sa latence très faible ;
+pour la mise en production (soutenance), l'architecture prévoit une bascule vers
+\texttt{Claude} (famille Sonnet) et des \textit{embeddings} propriétaires
+\texttt{voyage-3}, choisis pour leur qualité de raisonnement et de récupération
+cross-lingue. Cette séparation \textsc{dev}/\textsc{prod} est isolée dans un
+unique fichier de configuration, ce qui rend le basculement trivial.
+
+%------------------------------------------------------------------------------
+\section{Méthodologie de gestion adoptée}
+\label{sec:methodo}
+
+\subsection{Choix d'une démarche agile}
+
+La nature exploratoire du projet — technologies récentes, besoins affinés au
+contact des équipes métier, résultats d'\ac{IA} difficiles à figer à l'avance —
+appelait une démarche \textbf{itérative et incrémentale} plutôt qu'un cycle en
+V rigide. Nous avons adopté une approche agile inspirée de \textbf{Scrum},
+adaptée à un contexte de stage à effectif réduit : des itérations courtes
+(\textit{sprints}) d'environ deux semaines, clôturées par une démonstration
+fonctionnelle et un ajustement du périmètre. Pour la dimension purement
+\textit{data/IA} (constitution du corpus, vectorisation, évaluation du
+retrieval), la logique du référentiel \textbf{CRISP-DM} a été suivie en
+filigrane : compréhension du métier, préparation des données, modélisation,
+évaluation, déploiement.
+
+\subsection{Rôles, rituels et outils de suivi}
+
+Dans ce cadre allégé, l'étudiant a assumé le rôle de \textit{développeur}, tandis
+que l'encadrant entreprise jouait celui de \textit{Product Owner} (priorisation
+du \textit{backlog} au regard de la valeur métier) et l'encadrant académique
+celui de garant méthodologique. Les rituels ont été condensés en un point
+d'avancement hebdomadaire et une revue de fin de sprint. Le suivi des tâches
+s'est appuyé sur un tableau \textbf{Kanban} (colonnes \textit{À faire / En cours
+/ En revue / Terminé}) et sur le gestionnaire de versions \textbf{Git}.
+
+\subsection{Planification du projet}
+
+Le projet s'est déroulé sur cinq sprints, de la cadrage initial jusqu'à la
+préparation de la soutenance. \figref{fig:gantt} en présente le diagramme de
+Gantt synthétique.
+
+\begin{figure}[H]
+\centering
+\begin{ganttchart}[
+  hgrid,vgrid,
+  bar/.append style={fill=stationteal!50,draw=stationteal!90},
+  bar height=0.5,
+  group/.append style={fill=stationorange!70,draw=stationorange!90},
+  title label font=\footnotesize\bfseries,
+  bar label font=\footnotesize,
+  group label font=\footnotesize\bfseries,
+  x unit=0.9cm,y unit chart=0.55cm,
+]{1}{10}
+\gantttitle{Planning prévisionnel (en semaines, par phase)}{10}\\
+\ganttgroup{S1 — Cadrage}{1}{2}\\
+\ganttbar{Étude besoin / existant}{1}{2}\\
+\ganttgroup{S2 — Base de connaissances}{2}{4}\\
+\ganttbar{Rédaction KB \& ingestion RAG}{2}{4}\\
+\ganttgroup{S3 — Cœur RAG \& API}{4}{6}\\
+\ganttbar{Pipeline RAG, /chat, /profile}{4}{6}\\
+\ganttgroup{S4 — Front \& CRM}{6}{8}\\
+\ganttbar{Interface React, Odoo, dashboard}{6}{8}\\
+\ganttgroup{S5 — PoC \& finalisation}{8}{10}\\
+\ganttbar{Fine-tuning, tests, rapport}{8}{10}
+\end{ganttchart}
+\caption{Diagramme de Gantt synthétique du projet}
+\label{fig:gantt}
+\end{figure}
+
+\section*{Conclusion du chapitre}
+\addcontentsline{toc}{section}{Conclusion du chapitre}
+
+Ce chapitre a campé le décor du projet. Il a montré que Station~A, par la
+richesse même de son offre, faisait face à un goulot d'étranglement à l'accueil
+et à l'orientation de ses candidats, accentué par le multilinguisme et le jargon
+métier. L'étude de l'existant et de l'état de l'art a conduit à retenir
+l'architecture \ac{RAG} comme la réponse la plus adéquate, et une démarche agile
+comme cadre de conduite. Le chapitre suivant traduit ces orientations en une
+\textbf{analyse fonctionnelle} rigoureuse et une \textbf{conception} détaillée du
+système.

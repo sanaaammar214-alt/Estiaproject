@@ -8,15 +8,15 @@ function MonthlyTooltip({ active, payload, label }) {
   return (
     <div
       style={{
-        background: "#0f1117",
-        border: "1px solid #2a2f3e",
+        background: "var(--db-surface)",
+        border: "1px solid var(--db-border)",
         borderRadius: 8,
         padding: "8px 12px",
         fontSize: 12,
       }}
     >
-      <p style={{ color: "#94a3b8", marginBottom: 4, fontSize: 11 }}>{label}</p>
-      <p style={{ color: "#F39C12", fontWeight: 700 }}>{payload[0].value} leads</p>
+      <p style={{ color: "var(--db-text-muted)", marginBottom: 4, fontSize: 11 }}>{label}</p>
+      <p style={{ color: "var(--db-accent)", fontWeight: 700 }}>{payload[0].value} leads</p>
     </div>
   );
 }
@@ -35,16 +35,16 @@ export function MonthlyArea({ data }) {
               <stop offset="100%" stopColor={ACCENT} stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="#2a2f3e" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#E8E8E8" vertical={false} />
           <XAxis
             dataKey="mois"
-            tick={{ fontSize: 10, fill: "#64748b" }}
+            tick={{ fontSize: 10, fill: "#999999" }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
             allowDecimals={false}
-            tick={{ fontSize: 11, fill: "#64748b" }}
+            tick={{ fontSize: 11, fill: "#999999" }}
             axisLine={false}
             tickLine={false}
           />

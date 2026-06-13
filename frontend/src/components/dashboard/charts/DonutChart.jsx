@@ -15,15 +15,15 @@ function DarkTooltip({ active, payload }) {
   return (
     <div
       style={{
-        background: "#0f1117",
-        border: "1px solid #2a2f3e",
+        background: "var(--db-surface)",
+        border: "1px solid var(--db-border)",
         borderRadius: 8,
         padding: "8px 12px",
         fontSize: 12,
       }}
     >
-      <p style={{ color: "#94a3b8", fontSize: 11, marginBottom: 2 }}>{name}</p>
-      <p style={{ color: "#e2e8f0", fontWeight: 700 }}>{value} leads</p>
+      <p style={{ color: "var(--db-text-muted)", fontSize: 11, marginBottom: 2 }}>{name}</p>
+      <p style={{ color: "var(--db-text)", fontWeight: 700 }}>{value} leads</p>
     </div>
   );
 }

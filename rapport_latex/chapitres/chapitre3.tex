@@ -1,0 +1,217 @@
+%==============================================================================
+%  CHAPITRE 3 — TECHNOLOGIES ET OUTILS
+%==============================================================================
+\chapter{Technologies et outils}
+\label{chap:techno}
+
+\section*{Introduction du chapitre}
+\addcontentsline{toc}{section}{Introduction du chapitre}
+
+Ce chapitre présente et, surtout, \emph{justifie} les choix technologiques du
+projet. Plutôt qu'un catalogue, il s'attache à expliquer, pour chaque brique, le
+rôle qu'elle joue et la raison de sa sélection face aux alternatives. Les briques
+sont regroupées en quatre familles : les \textbf{langages et frameworks}, les
+\textbf{bases de données et le stockage}, les \textbf{outils d'industrialisation
+et de collaboration}, puis une synthèse comparative. \figref{fig:stack} situe
+l'ensemble de la pile technique.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,node distance=5mm,every node/.style={minimum height=8mm}]
+\node[boxt,minimum width=120mm] (l1) {\textbf{Présentation} — React 19, React Router 7, Tailwind CSS 4, Recharts, Vite};
+\node[boxo,below=of l1,minimum width=120mm] (l2) {\textbf{Service / API} — Python 3, FastAPI, Uvicorn (ASGI), Pydantic};
+\node[box,below=of l2,minimum width=120mm] (l3) {\textbf{IA / RAG} — LangChain, Hugging Face e5, Groq / Anthropic, sentence-transformers};
+\node[box,below=of l3,minimum width=58mm,xshift=-31mm] (l4a) {\textbf{Données} — ChromaDB (vectoriel)};
+\node[box,below=of l3,minimum width=58mm,xshift=31mm] (l4b) {\textbf{Métier} — Odoo 17 CRM (PostgreSQL)};
+\node[box,below=5mm of l4a,minimum width=120mm,xshift=31mm] (l5) {\textbf{Industrialisation} — Git, Docker Compose, \texttt{.env}, pytest, matplotlib};
+\end{tikzpicture}
+\caption{Vue d'ensemble de la pile technologique d'ESTIA}
+\label{fig:stack}
+\end{figure}
+
+%------------------------------------------------------------------------------
+\section{Langages et frameworks}
+\label{sec:langages}
+
+\subsection{Python pour le backend et l'IA}
+
+Le choix de \textbf{Python} pour le cœur du système s'imposait : c'est le langage
+de référence de l'écosystème \ac{IA}/\ac{NLP}, et la quasi-totalité des
+bibliothèques de \ac{RAG} (LangChain, sentence-transformers, ChromaDB) y sont
+nativement disponibles. Cela évite tout pont inter-langages entre la couche
+service et la couche modèle. Une réserve a néanmoins été identifiée : sur
+Python~3.14, certaines roues (\textit{wheels}) de fournisseurs propriétaires
+n'étaient pas encore disponibles, ce qui a motivé le recours à une version
+3.11/3.12 pour la mise en production.
+
+\subsection{FastAPI et Uvicorn pour l'API}
+
+L'\ac{API} repose sur \textbf{FastAPI}, un framework Web Python moderne, retenu
+pour trois raisons : sa \textbf{validation automatique} des données via Pydantic
+(les schémas d'échange du chapitre précédent deviennent du code exécutable et
+auto-documenté), sa \textbf{documentation interactive} générée automatiquement
+(Swagger), et son modèle \textbf{asynchrone} (\ac{ASGI}) servi par
+\textbf{Uvicorn}, pertinent pour des appels réseau bloquants vers le \ac{LLM} et
+le \ac{CRM}. Comparé à Flask, FastAPI offre la validation et la documentation
+sans code additionnel ; comparé à Django, il reste léger et non opinionné, ce qui
+convient à une \ac{API} sans interface d'administration relationnelle.
+
+\subsection{LangChain pour l'orchestration RAG}
+
+\textbf{LangChain} structure le pipeline \ac{RAG}. Plutôt que de recâbler
+manuellement le découpage, l'\textit{embedding}, la recherche et l'appel \ac{LLM},
+LangChain fournit des abstractions composables (\textit{splitters},
+\textit{vector stores}, \textit{prompt templates}, \textit{chains}) et, surtout,
+une \textbf{interface uniforme} sur les fournisseurs. C'est ce dernier point qui a
+été décisif : passer de Groq à Claude, ou de Hugging Face à Voyage, se réduit à
+changer une classe d'implémentation, sans toucher à la logique métier.
+
+\subsection{React pour le frontend}
+
+L'interface utilisateur est une \ac{SPA} construite avec \textbf{React~19},
+\textbf{React Router~7} pour la navigation, \textbf{Tailwind CSS~4} pour le style
+utilitaire et la charte graphique, \textbf{Recharts} pour les graphiques du
+tableau de bord, le tout outillé par \textbf{Vite} (serveur de développement
+instantané et \textit{build} optimisé). React a été préféré à Vue ou Angular pour
+la richesse de son écosystème et la possibilité de produire un \textbf{widget
+embarquable} (\texttt{widget.js}) réutilisable sur le site institutionnel.
+
+%------------------------------------------------------------------------------
+\section{Bases de données et stockage}
+\label{sec:bd}
+
+\subsection{ChromaDB : la base vectorielle}
+
+Le \ac{RAG} ne recherche pas par mots-clés mais par \textbf{similarité
+sémantique} : il faut donc une base capable de stocker des vecteurs de grande
+dimension et d'y retrouver efficacement les plus proches voisins.
+\textbf{ChromaDB} a été choisie pour sa \textbf{simplicité d'intégration} (mode
+embarqué, persistance locale, aucune infrastructure serveur à administrer) et son
+intégration directe dans LangChain. L'espace de distance est configuré en
+\textbf{cosinus} (\texttt{hnsw:space = cosine}), de sorte que les scores de
+pertinence soient propres et normalisés dans \([0,1]\). L'index sous-jacent
+repose sur l'algorithme \ac{HNSW}~\cite{malkov2018hnsw}, qui offre un excellent
+compromis vitesse / précision pour la recherche approximative~\cite{chromadb2024}.
+
+\begin{table}[H]
+\centering
+\caption{Comparatif synthétique des bases vectorielles envisagées}
+\label{tab:vectordb}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|l|c|c|X|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Base} & \textbf{Hébergement} & \textbf{Coût} & \textbf{Remarque} \\
+\hline
+Pinecone & Cloud géré & Payant & Performant mais dépendance externe et facturation. \\
+\hline
+Weaviate / Qdrant & Auto-hébergé & Gratuit & Puissant mais nécessite un serveur dédié. \\
+\hline
+pgvector & Extension PostgreSQL & Gratuit & Pertinent si une base SQL existe déjà. \\
+\hline
+\rowcolor{stationorange!12}
+\textbf{ChromaDB} & \textbf{Embarqué local} & \textbf{Gratuit} & \textbf{Zéro infrastructure, idéal pour le périmètre du projet.} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Le modèle d'\textit{embedding}}
+
+La qualité du \ac{RAG} dépend d'abord de celle de l'\textit{embedding}. En
+développement, le modèle \textbf{\texttt{intfloat/multilingual-e5-base}} a été
+retenu : exécuté \textbf{localement} (donc gratuit et sans clé), \textbf{multilingue}
+(bon rappel cross-lingue, notamment pour la darija), il exige toutefois des
+\textbf{préfixes} \texttt{query:} et \texttt{passage:} pour distinguer requêtes et
+documents — contrainte rigoureusement respectée à l'ingestion comme à
+l'inférence. En production, une bascule vers \texttt{voyage-3} est prévue pour
+gagner en qualité de récupération. Le principe d'encodage de phrases en vecteurs
+denses s'inscrit dans la lignée des travaux sur les
+\textit{Sentence-BERT}~\cite{reimers2019sbert} et le \textit{Dense Passage
+Retrieval}~\cite{karpukhin2020dpr}, le modèle e5 en étant une déclinaison
+multilingue récente~\cite{wang2024e5}.
+
+\subsection{Odoo et PostgreSQL : la persistance métier}
+
+La gestion des prospects est confiée à \textbf{Odoo~17}, progiciel de gestion
+intégré open-source dont le module \textbf{CRM} couvre nativement le pipeline
+commercial (contacts, \textit{leads}, étapes, étiquettes, sources \ac{UTM}). Le
+recours à Odoo évite de réinventer un \ac{CRM} et offre aux équipes une interface
+de gestion mature. Odoo s'appuie sur \textbf{PostgreSQL} ; il est ici exécuté via
+\textbf{Docker Compose} (services \texttt{postgres:15} et \texttt{odoo:17}). La
+communication entre l'\ac{API} et Odoo emprunte le protocole \textbf{JSON-RPC}, à
+travers un client conçu pour ne jamais lever d'exception à l'import (chargement
+sûr) et pour dégrader gracieusement si le serveur est absent.
+
+%------------------------------------------------------------------------------
+\section{Outils d'industrialisation et de collaboration}
+\label{sec:devops}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Git} assure la gestion de versions et la traçabilité des
+  évolutions, organisée par sprints.
+  \item \textbf{Docker} et \textbf{Docker Compose} conteneurisent Odoo et sa base
+  PostgreSQL, garantissant un environnement reproductible et isolé.
+  \item Les \textbf{secrets} (clés \ac{LLM}, identifiants Odoo, jeton WhatsApp)
+  sont externalisés dans un fichier \texttt{.env}, jamais versionné.
+  \item \textbf{pytest} structure les tests automatisés (notamment la
+  vérification de la dégradation gracieuse des notifications).
+  \item \textbf{matplotlib} produit les graphiques d'évaluation comparative de
+  l'\textit{embedding} (preuve de faisabilité du \textit{fine-tuning}).
+  \item \textbf{sentence-transformers} (qui embarque PyTorch) sert à
+  l'entraînement \ac{CPU} du modèle d'\textit{embedding} adapté.
+\end{itemize}
+
+%------------------------------------------------------------------------------
+\section{Comparatif et justification des choix}
+\label{sec:comparatif}
+
+\autoref{tab:choix} récapitule, pour chaque besoin, la technologie retenue et sa
+justification principale. La ligne directrice transversale a été de privilégier
+des briques \textbf{gratuites, locales et substituables}, afin de maîtriser les
+coûts en développement tout en réservant un chemin de montée en gamme propre vers
+des services propriétaires pour la production.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des choix technologiques et de leur justification}
+\label{tab:choix}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Besoin & Choix & Justification \\
+\hline
+API Web & FastAPI / Uvicorn & Validation Pydantic, doc auto, asynchrone. \\
+\hline
+Orchestration RAG & LangChain & Abstractions composables, fournisseurs interchangeables. \\
+\hline
+Embedding (dev) & e5-base (HF) & Local, gratuit, multilingue, darija. \\
+\hline
+Embedding (prod) & voyage-3 & Qualité de récupération supérieure. \\
+\hline
+LLM (dev) & Llama 3.3 70B (Groq) & Gratuit, latence très faible. \\
+\hline
+LLM (prod) & Claude (Sonnet) & Qualité de raisonnement et de rédaction. \\
+\hline
+Base vectorielle & ChromaDB & Embarquée, cosinus, zéro infrastructure. \\
+\hline
+CRM & Odoo 17 & Pipeline mature, open-source, conteneurisable. \\
+\hline
+Frontend & React 19 / Vite & Écosystème riche, widget embarquable. \\
+\hline
+Conteneurs & Docker Compose & Environnement reproductible (Odoo + PostgreSQL). \\
+\hline
+\end{tabularx}
+\end{table}
+
+\section*{Conclusion du chapitre}
+\addcontentsline{toc}{section}{Conclusion du chapitre}
+
+Les technologies retenues forment un ensemble cohérent au service des besoins
+non fonctionnels identifiés : Python et FastAPI pour un backend robuste et
+auto-documenté, LangChain et ChromaDB pour un \ac{RAG} substituable, Odoo pour
+une persistance métier mature, React pour une interface moderne, et une chaîne
+d'outils gratuite et reproductible. La séparation systématique entre
+configuration de développement et de production confère au système une
+\textbf{souplesse} précieuse. Le chapitre suivant montre comment ces choix se
+concrétisent, fonctionnalité par fonctionnalité, lors de la réalisation.

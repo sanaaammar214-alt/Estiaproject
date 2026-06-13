@@ -176,3 +176,69 @@ def sync_lead(lead: Dict[str, Any], programme: Optional[str] = None) -> Dict[str
         "tag_ids": tag_ids,
         "source_id": source_id,
     }
+
+
+def update_lead_stage(odoo_lead_id: int, new_stage: str) -> Dict[str, Any]:
+    """Déplace un lead Odoo vers une nouvelle étape du pipeline CRM.
+
+    Args:
+        odoo_lead_id: ID du crm.lead à modifier.
+        new_stage: nom de l'étape cible (doit être dans CRM_STAGES).
+
+    Returns:
+        {"ok": True, "old_stage": str, "new_stage": str} en cas de succès.
+        {"ok": False, "error": "description"} en cas d'erreur.
+
+    Ne lève jamais d'exception.
+    """
+    try:
+        client = get_client()
+        if client.uid is None:
+            client.authenticate()
+
+        # Vérifier que new_stage est dans les étapes valides.
+        if new_stage not in CRM_STAGES:
+            return {
+                "ok": False,
+                "error": f"Étape '{new_stage}' inconnue. Étapes valides : {', '.join(CRM_STAGES)}"
+            }
+
+        # Lire l'étape actuelle du lead.
+        lead_data = client.call("crm.lead", "read", [[odoo_lead_id], ["stage_id"]])
+        if not lead_data:
+            return {"ok": False, "error": f"Lead {odoo_lead_id} introuvable"}
+
+        old_stage_id = lead_data[0].get("stage_id")
+        old_stage_name = None
+        if old_stage_id:
+            # old_stage_id est une liste [id, name] ou un id seul selon Odoo.
+            stage_id_val = old_stage_id[0] if isinstance(old_stage_id, (list, tuple)) else old_stage_id
+            stage_data = client.call("crm.stage", "read", [[stage_id_val], ["name"]])
+            if stage_data:
+                old_stage_name = stage_data[0].get("name", "Inconnu")
+
+        # Chercher l'id de la crm.stage avec le nom demandé.
+        stage_ids = client.call("crm.stage", "search", [[["name", "=", new_stage]]])
+        if not stage_ids:
+            return {"ok": False, "error": f"Étape '{new_stage}' inexistante dans Odoo"}
+
+        new_stage_id = int(stage_ids[0])
+
+        # Écrire le nouveau stage_id.
+        client.call("crm.lead", "write", [[odoo_lead_id], {"stage_id": new_stage_id}])
+
+        logger.info(
+            "[odoo] lead %s : étape '%s' → '%s'",
+            odoo_lead_id, old_stage_name or "?", new_stage
+        )
+        return {
+            "ok": True,
+            "old_stage": old_stage_name or "Inconnu",
+            "new_stage": new_stage
+        }
+
+    except OdooError as exc:
+        return {"ok": False, "error": f"OdooError : {exc}"}
+    except Exception as exc:
+        logger.warning("[odoo] update_lead_stage échoué : %s", exc)
+        return {"ok": False, "error": f"Erreur interne : {exc}"}

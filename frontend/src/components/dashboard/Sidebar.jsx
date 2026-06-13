@@ -6,19 +6,29 @@ import {
   Megaphone,
   MessageSquare,
   Settings,
-  Users,
   X,
   Menu,
 } from "lucide-react";
 
-const NAV_ITEMS = [
-  { id: "vue-generale", label: "Vue générale", Icon: LayoutDashboard },
-  { id: "leads",        label: "Leads",         Icon: Users          },
-  { id: "pipeline",     label: "Pipeline CRM", Icon: KanbanSquare   },
-  { id: "chatbot",      label: "Chatbot",       Icon: MessageSquare  },
-  { id: "campagnes",    label: "Campagnes",     Icon: Megaphone      },
-  { id: "powerbi",      label: "Power BI",      Icon: BarChart3      },
+const NAV_GROUPS = [
+  {
+    section: "ESPACE OPÉRATIONNEL",
+    items: [
+      { id: "operationnel", label: "Gestion des leads", Icon: KanbanSquare },
+    ],
+  },
+  {
+    section: "STATIONIA ANALYTICS",
+    items: [
+      { id: "vue-generale", label: "Vue générale", Icon: LayoutDashboard },
+      { id: "chatbot",      label: "Chatbot",       Icon: MessageSquare   },
+      { id: "campagnes",    label: "Campagnes",      Icon: Megaphone       },
+      { id: "powerbi",      label: "Power BI",       Icon: BarChart3       },
+    ],
+  },
 ];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 function NavItem({ id, label, Icon, active, onClick }) {
   return (
@@ -68,19 +78,31 @@ function SidebarContent({ activeTab, onTabChange, onClose }) {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
-        {NAV_ITEMS.map(({ id, label, Icon }) => (
-          <NavItem
-            key={id}
-            id={id}
-            label={label}
-            Icon={Icon}
-            active={activeTab === id}
-            onClick={(tid) => {
-              onTabChange(tid);
-              onClose?.();
-            }}
-          />
+      <nav className="flex-1 px-2 py-3 overflow-y-auto">
+        {NAV_GROUPS.map(({ section, items }) => (
+          <div key={section} className="mb-4">
+            <p
+              className="px-3 mb-1 text-[9px] font-bold uppercase tracking-widest"
+              style={{ color: "var(--db-text-hint)" }}
+            >
+              {section}
+            </p>
+            <div className="space-y-0.5">
+              {items.map(({ id, label, Icon }) => (
+                <NavItem
+                  key={id}
+                  id={id}
+                  label={label}
+                  Icon={Icon}
+                  active={activeTab === id}
+                  onClick={(tid) => {
+                    onTabChange(tid);
+                    onClose?.();
+                  }}
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
 
@@ -173,7 +195,7 @@ export function Sidebar({ activeTab, onTabChange }) {
           borderTop:  "1px solid var(--db-border)",
         }}
       >
-        {NAV_ITEMS.map(({ id, label, Icon }) => {
+        {ALL_NAV_ITEMS.map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
             <button

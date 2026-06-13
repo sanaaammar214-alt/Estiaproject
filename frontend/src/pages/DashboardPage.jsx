@@ -1,10 +1,9 @@
 /**
- * DashboardPage — STATIONIA dark analytics dashboard.
+ * DashboardPage — STATIONIA analytics dashboard (Station A light theme).
  *
  * ✅ All original API calls preserved (fetchDashboardStats, Leads, Predictions).
  * ✅ Graceful degradation: mode démo (mocks) when Odoo is offline.
- * ✅ 5 tabs: Vue générale | Pipeline CRM | Chatbot | Campagnes | Power BI.
- * ✅ data-theme="dark" applies the dark CSS-variable overrides.
+ * ✅ 5 tabs: Vue générale | Pipeline & Automatisation | Chatbot | Envoi manuel | Power BI.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -245,17 +244,17 @@ function ChatbotTooltip({ active, payload }) {
   return (
     <div
       style={{
-        background: "#0f1117",
-        border: "1px solid #2a2f3e",
+        background: "var(--db-surface)",
+        border: "1px solid var(--db-border)",
         borderRadius: 8,
         padding: "8px 12px",
         fontSize: 12,
       }}
     >
-      <p style={{ color: "#94a3b8", marginBottom: 4, fontSize: 11 }}>
+      <p style={{ color: "var(--db-text-muted)", marginBottom: 4, fontSize: 11 }}>
         {payload[0].payload.programme}
       </p>
-      <p style={{ color: "#378ADD", fontWeight: 700 }}>{payload[0].value} sessions</p>
+      <p style={{ color: "var(--db-accent-blue)", fontWeight: 700 }}>{payload[0].value} sessions</p>
     </div>
   );
 }
@@ -351,13 +350,13 @@ function ChatbotProgrammeChart({ sessions }) {
           layout="vertical"
           margin={{ top: 0, right: 20, left: 0, bottom: 0 }}
         >
-          <CartesianGrid horizontal={false} stroke="#2a2f3e" strokeDasharray="3 3" />
+          <CartesianGrid horizontal={false} stroke="#E8E8E8" strokeDasharray="3 3" />
           <XAxis
             type="number"
             allowDecimals={false}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#64748b", fontSize: 11 }}
+            tick={{ fill: "#999999", fontSize: 11 }}
           />
           <YAxis
             type="category"
@@ -365,9 +364,9 @@ function ChatbotProgrammeChart({ sessions }) {
             width={110}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#94a3b8", fontSize: 11 }}
+            tick={{ fill: "#555555", fontSize: 11 }}
           />
-          <Tooltip content={<ChatbotTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
+          <Tooltip content={<ChatbotTooltip />} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
           <Bar
             dataKey="count"
             fill="#378ADD"
@@ -473,14 +472,12 @@ function PowerBITab() {
   return (
     <div className="w-full h-[calc(100vh-130px)] flex flex-col gap-4 animate-fadeIn">
       
-      {/* Surface principale avec effet de profondeur */}
-      <div 
-        className="flex-1 w-full rounded-2xl overflow-hidden relative shadow-[0_0_40px_rgba(0,0,0,0.5)] border transition-all duration-500"
-        style={{ 
-          background: "#090b10", // Surface ultra sombre pour masquer le chargement
-          borderColor: "rgba(255, 255, 255, 0.05)",
-          // Effet de lueur subtile sur les bords
-          boxShadow: "inset 0 0 20px rgba(0,0,0,0.8), 0 4px 20px rgba(0,0,0,0.4)"
+      <div
+        className="flex-1 w-full rounded-2xl overflow-hidden relative border transition-all duration-500"
+        style={{
+          background: "var(--db-surface)",
+          borderColor: "var(--db-border)",
+          boxShadow: "0 4px 20px rgba(0,0,0,0.06)"
         }}
       >
         {powerBiUrl ? (
@@ -489,41 +486,36 @@ function PowerBITab() {
             src={powerBiUrl}
             frameBorder="0"
             className="w-full h-full absolute inset-0 opacity-0 animate-delayedFadeIn"
-            scrolling="no" 
-            style={{
-              border: "none",
-              // Le filtre suivant peut aider à harmoniser les couleurs si besoin
-              filter: "contrast(1.05) brightness(1.02)",
-            }}
+            scrolling="no"
+            style={{ border: "none" }}
             onLoad={(e) => e.target.classList.remove('opacity-0')}
             allowFullScreen={true}
           />
         ) : (
           <div className="flex flex-col items-center justify-center h-full">
-            <RefreshCw className="animate-spin text-amber-500/20 w-12 h-12" />
+            <RefreshCw className="animate-spin w-12 h-12" style={{ color: "var(--db-accent)" }} />
           </div>
         )}
       </div>
 
       {/* Barre de statut "Service Live" */}
-      <div 
+      <div
         className="rounded-xl border px-4 py-2 flex items-center justify-between"
-        style={{ 
-          background: "rgba(255, 255, 255, 0.02)", 
-          borderColor: "rgba(255, 255, 255, 0.05)",
-          backdropFilter: "blur(10px)"
+        style={{
+          background: "var(--db-surface)",
+          borderColor: "var(--db-border)",
         }}
       >
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          <span className="text-[10px] font-bold tracking-widest uppercase text-amber-500/80">
+          <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: "var(--db-accent)" }} />
+          <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: "var(--db-accent)" }}>
             Interface Analytique Décisionnelle — Station A
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-[10px] text-gray-500 font-mono">ID: e3ec28...64</span>
-          <div className="h-3 w-[1px] bg-gray-800" />
-          <span className="text-[10px] text-gray-500">Mise à jour: Temps réel</span>
+          <span className="text-[10px] font-mono" style={{ color: "var(--db-text-hint)" }}>ID: e3ec28...64</span>
+          <div className="h-3 w-[1px]" style={{ background: "var(--db-border)" }} />
+          <span className="text-[10px]" style={{ color: "var(--db-text-hint)" }}>Mise à jour: Temps réel</span>
         </div>
       </div>
 
@@ -540,7 +532,7 @@ function DashboardPage() {
     navigate("/login", { replace: true });
   }, [logout, navigate]);
 
-  const [tab,          setTab]          = useState("vue-generale");
+  const [tab,          setTab]          = useState("operationnel");
   const [loading,      setLoading]      = useState(true);
   const [leadsLoading, setLeadsLoading] = useState(false);
   const [demo,         setDemo]         = useState(false);
@@ -665,7 +657,7 @@ function DashboardPage() {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div
-      data-theme="dark"
+      data-theme="light"
       className="flex min-h-screen"
       style={{ background: "var(--db-bg)", color: "var(--db-text)" }}
     >
@@ -691,11 +683,10 @@ function DashboardPage() {
                 style={{ color: "var(--db-text)" }}
               >
                 {{
+                  operationnel:   "Gestion des leads",
                   "vue-generale": "Vue Générale",
-                  leads:          "Leads",
-                  pipeline:       "Pipeline CRM",
                   chatbot:        "Chatbot ESTIA",
-                  campagnes:      "Campagnes Marketing",
+                  campagnes:      "Campagnes",
                   powerbi:        "Power BI",
                 }[tab] ?? "Dashboard"}
               </span>
@@ -811,19 +802,7 @@ function DashboardPage() {
                 />
               )}
 
-              {tab === "leads" && <LeadsManager demo={demo} />}
-
-              {tab === "pipeline" && (
-                <PipelineCRM
-                  barData={barData}
-                  pieData={pieData}
-                  predictions={predictions}
-                  tendance={tendance}
-                  filters={filters}
-                  patchFilters={patchFilters}
-                  onSelectBar={onSelectBar}
-                />
-              )}
+              {tab === "operationnel" && <LeadsManager demo={demo} />}
 
               {tab === "chatbot" && <ChatbotTab />}
 

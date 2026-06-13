@@ -1,0 +1,46 @@
+%==============================================================================
+%  ABSTRACT
+%==============================================================================
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{}
+\thispagestyle{plain}
+
+\selectlanguage{english}
+
+Station~A, a Moroccan startup incubator based in Rabat, supports a large number
+of project holders every year through a dozen programmes with distinct
+eligibility criteria. This wealth of offerings, however, becomes a source of
+friction: applicants struggle to identify the programme that fits their profile,
+information requests pile up in French, Modern Standard Arabic and Moroccan
+\textit{darija}, and the manual qualification of leads consumes a significant
+amount of staff time. This graduation project addresses the issue by designing
+and building \textbf{ESTIA}, an intelligent conversational assistant that guides
+users from idea to application and then automatically forwards the qualified lead
+to the incubator's customer relationship management system.
+
+Technically, ESTIA relies on a \textbf{RAG} (Retrieval-Augmented Generation)
+architecture: a domain knowledge base, written in Markdown and split into
+semantic chunks, is embedded by a multilingual model
+(\texttt{multilingual-e5-base}) and stored in a ChromaDB vector store; for every
+question, the most relevant chunks are retrieved and injected into the context of
+a large language model that produces a \textit{grounded} answer, in the user's
+own language. A deterministic rule engine steers the entrepreneur toward the
+right programme, while a three-phase conversation (discovery, recommendation,
+collection) turns the exchange into a structured lead. Leads are synchronised
+into Odoo~CRM, and a decision-support dashboard surfaces statistics, simple
+forecasts and an AI-assisted marketing campaign generator.
+
+The work followed an agile methodology and includes an embedding
+\textit{fine-tuning} layer that demonstrates, as a proof of concept, the benefit
+of adapting the model to business jargon and \textit{darija}. The delivered
+solution — a \textsc{FastAPI} backend, a \textsc{React} interface and a CRM
+integration — provides a functional, multilingual and extensible foundation for
+the digitalisation of entrepreneurial support.
+
+\vspace{0.6cm}
+\noindent\textbf{Keywords:} artificial intelligence, RAG, large language model,
+vector database, multilingual chatbot, FastAPI, React, Odoo CRM, startup
+incubator.
+
+\selectlanguage{french}

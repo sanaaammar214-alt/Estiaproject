@@ -3,7 +3,7 @@
 import { useState } from "react";
 import AvatarSTIA from "../AvatarSTIA";
 import { generateMarketingMessage } from "../../utils/api";
-import { CANAUX, PROGRAMMES, SEGMENTS, label } from "../../utils/programmes";
+import { CANAUX, PROGRAMMES, SEGMENTS, TYPES_MESSAGE, label } from "../../utils/programmes";
 
 const selectClass =
   "w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm text-text focus:border-accent focus:outline-none";
@@ -13,6 +13,7 @@ const selectClass =
  *   onGenerated : remonte le message généré (réutilisé par CampaignSender).
  */
 export function MarketingGenerator({ onGenerated }) {
+  const [typeMessage, setTypeMessage] = useState(TYPES_MESSAGE[0]);
   const [segment, setSegment] = useState(SEGMENTS[0]);
   const [programme, setProgramme] = useState(PROGRAMMES[0]);
   const [canal, setCanal] = useState(CANAUX[0]);
@@ -25,7 +26,7 @@ export function MarketingGenerator({ onGenerated }) {
     setResult(null);
     setCopied(false);
     try {
-      const data = await generateMarketingMessage({ segment, programme, canal });
+      const data = await generateMarketingMessage({ type_message: typeMessage, segment, programme, canal });
       setResult(data);
       onGenerated?.(data);
     } catch {
@@ -61,6 +62,12 @@ export function MarketingGenerator({ onGenerated }) {
         </p>
 
         <div className="mt-5 space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-muted">Type de message</label>
+            <select className={selectClass} value={typeMessage} onChange={(e) => setTypeMessage(e.target.value)}>
+              {TYPES_MESSAGE.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-muted">Segment</label>
             <select className={selectClass} value={segment} onChange={(e) => setSegment(e.target.value)}>

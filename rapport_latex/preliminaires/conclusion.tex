@@ -1,0 +1,76 @@
+%==============================================================================
+%  CONCLUSION GÉNÉRALE ET PERSPECTIVES
+%==============================================================================
+\chapter*{Conclusion générale et perspectives}
+\addcontentsline{toc}{chapter}{Conclusion générale et perspectives}
+\markboth{Conclusion générale}{}
+
+\section*{Rappel du contexte et des objectifs}
+
+Ce projet de fin d'études est parti d'un constat simple mais structurant : la
+richesse de l'offre d'accompagnement de Station~A, loin d'être un avantage pur,
+créait une friction à l'accueil et à l'orientation des porteurs de projets,
+aggravée par le multilinguisme — français, arabe et surtout darija — et par un
+jargon métier qu'aucun outil générique ne maîtrise. L'objectif était de concevoir
+et de réaliser \textbf{ESTIA}, un assistant conversationnel capable d'accueillir
+l'utilisateur dans sa langue, de l'orienter de façon fiable vers le bon programme,
+puis de le transformer en prospect qualifié exploitable par les équipes.
+
+\section*{Bilan de la solution réalisée}
+
+La solution livrée répond à l'ensemble des objectifs fixés. Sur le plan
+fonctionnel, ESTIA mène une conversation progressive en trois phases (découverte,
+recommandation, collecte), recommande un programme parmi douze de manière
+\textbf{déterministe et reproductible}, et synchronise automatiquement les
+prospects vers Odoo~CRM, où un tableau de bord décisionnel restitue statistiques,
+prévisions et campagnes marketing assistées par \ac{IA}. Sur le plan technique,
+l'architecture \ac{RAG} — base de connaissances Markdown, vectorisation par un
+modèle d'\textit{embedding} multilingue, recherche dans ChromaDB, génération
+ancrée par un \ac{LLM} — garantit des réponses fiables et sans hallucination,
+grâce à un garde-fou systématique et à un repli localisé. Deux principes de
+conception traversent l'ensemble : le \textbf{pilotage déterministe} de la
+logique métier et la \textbf{dégradation gracieuse} face aux dépendances
+externes, qui confèrent au système sa robustesse. Une preuve de faisabilité de
+\textit{fine-tuning} d'\textit{embedding} est venue, enfin, démontrer l'apport
+d'une adaptation au jargon et à la darija.
+
+\section*{Apports personnels}
+
+Ce projet a été, à titre personnel, une expérience particulièrement formatrice.
+Sur le plan \textbf{technique}, il m'a permis de maîtriser une chaîne complète
+d'\ac{IA} appliquée : conception d'un pipeline \ac{RAG}, ingénierie de
+\textit{prompt}, manipulation de bases vectorielles, \textit{fine-tuning} de
+modèles d'\textit{embedding}, développement d'une \ac{API} robuste et d'une
+interface React, et intégration d'un progiciel \ac{CRM}. Sur le plan
+\textbf{méthodologique}, la conduite agile, la modélisation \ac{UML} et la
+discipline de test m'ont appris à transformer un besoin flou en un système livré
+et vérifié. Sur le plan \textbf{humain}, le travail au contact des équipes métier
+m'a fait comprendre qu'une solution d'\ac{IA} ne vaut que par son ancrage dans un
+usage réel et par la confiance qu'elle inspire à ses utilisateurs.
+
+\section*{Limites du travail}
+
+Plusieurs limites doivent être assumées avec honnêteté. La preuve de faisabilité
+du \textit{fine-tuning} repose sur un jeu où l'entraînement et le test se
+recoupent, ce qui mesure la mémorisation davantage que la généralisation. La
+persistance de l'historique conversationnel reste en mémoire vive. La couverture
+du système dépend étroitement de l'effort de rédaction de la base de
+connaissances. Enfin, la détection de la darija, bien qu'opérationnelle, demeure
+heuristique et perfectible.
+
+\section*{Perspectives}
+
+Ces limites tracent autant de pistes d'évolution. À court terme, il conviendrait
+de \textbf{séparer les jeux d'entraînement et de test} et d'élargir le corpus de
+paires (davantage de programmes, plus de variété orthographique en darija, ajout
+de négatifs \textit{durs}) pour mesurer la vraie généralisation, puis de
+\textbf{brancher le modèle fine-tuné dans le \ac{RAG}} après ré-ingestion. À moyen
+terme, la \textbf{bascule en production} vers des modèles propriétaires
+(Claude, \texttt{voyage-3}), la \textbf{persistance des sessions}, une
+\textbf{évaluation de bout en bout} de la qualité des réponses (RAGAS, panels
+humains) et le renforcement des \textbf{garde-fous} contre les \textit{prompts}
+adverses constituent des chantiers naturels. À plus long terme, ESTIA pourrait
+s'enrichir d'un \textbf{module vocal}, d'un canal WhatsApp pleinement
+industrialisé et d'une \textbf{boucle d'amélioration continue} alimentée par les
+conversations réelles, faisant de l'assistant un véritable outil apprenant au
+service de l'accompagnement entrepreneurial.

@@ -36,7 +36,7 @@ const CRM_STAGES = [
   "En cours de traitement", "Inscrit au programme", "Converti",
 ];
 
-// ── Style tokens (CSS var–based, always dark) ─────────────────────────────────
+// ── Style tokens (CSS var–based) ─────────────────────────────────────────────
 
 const S = {
   card: {
@@ -46,7 +46,7 @@ const S = {
     padding: 24,
   },
   input: {
-    background: "#0f1117",
+    background: "var(--db-surface-hover)",
     border: "1px solid var(--db-border)",
     borderRadius: 8,
     padding: "8px 12px",
@@ -57,7 +57,7 @@ const S = {
     boxSizing: "border-box",
   },
   select: {
-    background: "#0f1117",
+    background: "var(--db-surface-hover)",
     border: "1px solid var(--db-border)",
     borderRadius: 8,
     padding: "8px 12px",
@@ -117,7 +117,7 @@ function Btn({ children, onClick, disabled, variant = "primary", style: extra = 
     ...extra,
   };
   const colors = {
-    primary:  { background: "#F39C12", color: "#fff" },
+    primary:  { background: "var(--db-accent)", color: "#fff" },
     ghost:    { background: "transparent", border: "1px solid var(--db-border)", color: "var(--db-text-muted)" },
     green:    { background: "rgba(29,158,117,0.12)", border: "1px solid #1D9E75", color: "#1D9E75" },
     blue:     { background: "rgba(55,138,221,0.12)", border: "1px solid #378ADD", color: "#378ADD" },
@@ -204,7 +204,7 @@ function SectionGenerator({ onGenerated }) {
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
         <p style={S.sectionH}>1 — Générateur de message IA</p>
-        <p style={S.sectionSub}>ESTIA rédige un message adapté à votre segment, programme et canal.</p>
+        <p style={S.sectionSub}>ESTIA rédige un message adapté à votre segment, programme, canal et langue.</p>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
@@ -229,7 +229,7 @@ function SectionGenerator({ onGenerated }) {
         </div>
 
         {/* ── Result panel ── */}
-        <div style={{ background: "#0f1117", border: "1px solid var(--db-border)", borderRadius: 10, padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ background: "var(--db-surface-hover)", border: "1px solid var(--db-border)", borderRadius: 10, padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <AvatarSTIA size={26} />
             <span style={{ fontSize: 13, fontWeight: 700, color: "#F39C12" }}>Message proposé par ESTIA</span>
@@ -252,7 +252,7 @@ function SectionGenerator({ onGenerated }) {
               </div>
               <div>
                 <p style={{ ...S.lbl, marginBottom: 4 }}>Message</p>
-                <p style={{ whiteSpace: "pre-wrap", background: "rgba(255,255,255,0.04)", borderRadius: 8, padding: 12, fontSize: 13, color: "var(--db-text)", lineHeight: 1.6 }}>
+                <p style={{ whiteSpace: "pre-wrap", background: "rgba(0,0,0,0.04)", borderRadius: 8, padding: 12, fontSize: 13, color: "var(--db-text)", lineHeight: 1.6 }}>
                   {result.message}
                 </p>
               </div>
@@ -644,7 +644,7 @@ function SectionRecipients({ recipients, setRecipients }) {
 
 function ProgressBar({ pct }) {
   return (
-    <div style={{ width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: 6, height: 8, overflow: "hidden", marginTop: 10 }}>
+    <div style={{ width: "100%", background: "var(--db-surface-hover)", borderRadius: 6, height: 8, overflow: "hidden", marginTop: 10 }}>
       <div style={{ width: `${pct}%`, height: "100%", background: "#F39C12", borderRadius: 6, transition: "width 0.35s ease" }} />
     </div>
   );
@@ -714,7 +714,7 @@ function SectionEnvoi({ generated, recipients, demoMode, setDemoMode }) {
         </div>
 
         {/* Démo / Production toggle */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, background: "rgba(255,255,255,0.03)", border: "1px solid var(--db-border)", borderRadius: 10, padding: "8px 14px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--db-surface-hover)", border: "1px solid var(--db-border)", borderRadius: 10, padding: "8px 14px" }}>
           <span style={{ fontSize: 12, color: demoMode ? "#F39C12" : "var(--db-text-hint)", fontWeight: demoMode ? 700 : 400 }}>
             Mode démo
           </span>
@@ -767,7 +767,7 @@ function SectionEnvoi({ generated, recipients, demoMode, setDemoMode }) {
       {/* Send button */}
       <button type="button" onClick={handleSend} disabled={!canSend}
         style={{
-          background: canSend ? "#F39C12" : "rgba(255,255,255,0.06)",
+          background: canSend ? "var(--db-accent)" : "var(--db-surface-hover)",
           color: canSend ? "#fff" : "var(--db-text-hint)",
           border: "none", borderRadius: 10, padding: "13px 28px",
           fontWeight: 700, fontSize: 14, cursor: canSend ? "pointer" : "not-allowed",
@@ -878,6 +878,19 @@ export function CampagnesTab({ generated, setGenerated }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div
+        style={{
+          background: "rgba(243,156,18,0.12)",
+          borderLeft: "4px solid #F39C12",
+          borderRadius: 8,
+          color: "var(--db-text)",
+          padding: 12,
+          marginBottom: 0,
+          fontSize: 13,
+        }}
+      >
+        ⚠️ Note : cet envoi ne modifie pas l’étape du lead dans Odoo.
+      </div>
       <SectionGenerator onGenerated={setGenerated} />
       <SectionRecipients recipients={recipients} setRecipients={setRecipients} />
       <SectionEnvoi

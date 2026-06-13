@@ -31,15 +31,15 @@ function DarkTooltip({ active, payload }) {
   return (
     <div
       style={{
-        background: "#0f1117",
-        border: "1px solid #2a2f3e",
+        background: "var(--db-surface)",
+        border: "1px solid var(--db-border)",
         borderRadius: 8,
         padding: "8px 12px",
         fontSize: 12,
       }}
     >
-      <p style={{ color: "#94a3b8", marginBottom: 4, fontSize: 11 }}>{programme}</p>
-      <p style={{ color: "#F39C12", fontWeight: 700 }}>{leads} leads</p>
+      <p style={{ color: "var(--db-text-muted)", marginBottom: 4, fontSize: 11 }}>{programme}</p>
+      <p style={{ color: "var(--db-accent)", fontWeight: 700 }}>{leads} leads</p>
     </div>
   );
 }
@@ -77,13 +77,13 @@ export function DashboardBarChart({
           layout="vertical"
           margin={{ top: 0, right: 20, left: 0, bottom: 0 }}
         >
-          <CartesianGrid horizontal={false} stroke="#2a2f3e" strokeDasharray="3 3" />
+          <CartesianGrid horizontal={false} stroke="#E8E8E8" strokeDasharray="3 3" />
           <XAxis
             type="number"
             allowDecimals={false}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#64748b", fontSize: 11 }}
+            tick={{ fill: "#999999", fontSize: 11 }}
           />
           <YAxis
             type="category"
@@ -91,11 +91,11 @@ export function DashboardBarChart({
             width={116}
             axisLine={false}
             tickLine={false}
-            tick={{ fill: "#94a3b8", fontSize: 11 }}
+            tick={{ fill: "#555555", fontSize: 11 }}
           />
           <Tooltip
             content={<DarkTooltip />}
-            cursor={{ fill: "rgba(255,255,255,0.03)" }}
+            cursor={{ fill: "rgba(0,0,0,0.04)" }}
           />
           <Bar
             dataKey="leads"

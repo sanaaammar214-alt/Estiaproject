@@ -1,0 +1,122 @@
+%==============================================================================
+%  ANNEXES
+%==============================================================================
+\cleardoublepage
+\appendix
+\renewcommand{\chaptername}{Annexe}
+\setcounter{chapter}{0}
+\renewcommand{\thechapter}{\Alph{chapter}}
+
+\chapter*{Annexes}
+\addcontentsline{toc}{chapter}{Annexes}
+\markboth{Annexes}{}
+
+Les annexes regroupent les éléments volumineux qui alourdiraient le corps du
+rapport : extraits de configuration, exemples de \textit{prompts}, structure du
+projet et guide d'installation.
+
+%------------------------------------------------------------------------------
+\section*{Annexe A — Configuration centrale du RAG}
+\addcontentsline{toc}{section}{Annexe A — Configuration centrale du RAG}
+\label{ann:config}
+
+Le fichier \texttt{rag/config.py} centralise tous les paramètres du système
+(modèles, chunking, récupération, replis localisés). Il matérialise la séparation
+entre la phase de développement (gratuite) et la production.
+
+\begin{lstlisting}[language=Python,caption={Paramètres clés (extrait de \texttt{rag/config.py})}]
+EMBEDDING_MODEL = "intfloat/multilingual-e5-base"  # DEV (local, gratuit)
+LLM_MODEL       = "llama-3.3-70b-versatile"        # DEV (Groq)
+# PROD : EMBEDDING_MODEL = "voyage-3" ; LLM_MODEL = "claude-sonnet-4-6"
+LLM_TEMPERATURE = 0.0
+TOP_K = 5
+CHUNK_SIZE_TOKENS, CHUNK_OVERLAP_TOKENS = 400, 40
+FALLBACK_ANSWERS = {
+  "fr":     "Je n'ai pas cette information, contactez-nous au 0630360322",
+  "ar":     "...0630360322",
+  "darija": "...0630360322",
+}
+\end{lstlisting}
+
+%------------------------------------------------------------------------------
+\section*{Annexe B — Exemple de prompt système (extrait)}
+\addcontentsline{toc}{section}{Annexe B — Exemple de prompt système}
+\label{ann:prompt}
+
+Le \textit{prompt} système d'ESTIA encode l'identité de l'assistante, la règle
+absolue de langue, le garde-fou anti-hallucination et l'automate à trois phases.
+
+\begin{lstlisting}[caption={Extrait du prompt système (\texttt{rag/chain.py})}]
+Tu es ESTIA, l'assistante virtuelle de Station A, un incubateur marocain.
+Reponds UNIQUEMENT a partir du CONTEXTE fourni ci-dessous.
+REGLE ABSOLUE DE LANGUE : reponds TOUJOURS dans la langue de l'utilisateur.
+- [LANGUE: ar] -> arabe standard ; [LANGUE: darija] -> darija ; [LANGUE: fr] -> francais.
+Si la reponse ne se trouve pas dans le contexte, reponds EXACTEMENT : "{fallback}"
+PHASE 1 (messages 1-4) : une seule relance, ne cite AUCUN programme.
+PHASE 2 (message 5)     : annonce LE programme recommande, justifie brievement.
+PHASE 3 (apres 5, profil >= 65%) : collecte nom -> telephone -> email, un champ a la fois.
+\end{lstlisting}
+
+%------------------------------------------------------------------------------
+\section*{Annexe C — Exemples de paires d'entraînement (fine-tuning)}
+\addcontentsline{toc}{section}{Annexe C — Exemples de paires d'entraînement}
+\label{ann:pairs}
+
+Le jeu d'entraînement \texttt{data/training/embedding\_pairs.json} contient des
+paires (question, chunk) en français, arabe et darija.
+
+\begin{lstlisting}[language=Python,caption={Format des paires d'entraînement}]
+[
+  {"question": "C'est quoi Fikra ?", "chunk": "Fikra est la phase d'ideation...",
+   "langue": "fr"},
+  {"question": "bghit nbi3 lmontojat dyali f cooperative",
+   "chunk": "Twiza Market est une marketplace solidaire...", "langue": "darija"},
+  {"question": "INDH Khemisset criteres", "chunk": "Le programme INDH Khemisset...",
+   "langue": "fr"}
+]
+\end{lstlisting}
+
+%------------------------------------------------------------------------------
+\section*{Annexe D — Structure du projet}
+\addcontentsline{toc}{section}{Annexe D — Structure du projet}
+\label{ann:arborescence}
+
+\begin{lstlisting}[caption={Arborescence simplifiée du dépôt}]
+STATIONIA/
+|- api/                 # FastAPI : main.py, routes/odoo_dashboard.py
+|- rag/                 # config, ingest, retriever, chain, recommendation
+|- backend/
+|   |- odoo/            # client JSON-RPC + crm.py (sync_lead)
+|   |- notifications/   # WhatsApp / e-mail (degradation gracieuse)
+|- data/
+|   |- knowledge-base/  # base de connaissances Markdown (6 categories)
+|   |- chroma_db/       # base vectorielle persistee
+|   |- training/        # embedding_pairs.json
+|   |- models/          # e5-stationia-finetuned/, comparaison.png
+|- frontend/            # React 19 + Vite (pages, components, dashboard)
+|- scripts/             # setup_odoo, seed, train_embedding, evaluate_embedding
+|- docs/                # FINETUNING_RAG.md
+|- requirements.txt  /  docker-compose.yml
+\end{lstlisting}
+
+%------------------------------------------------------------------------------
+\section*{Annexe E — Guide d'installation et d'exécution}
+\addcontentsline{toc}{section}{Annexe E — Guide d'installation}
+\label{ann:install}
+
+\begin{lstlisting}[language=bashx,caption={Installation et lancement de bout en bout}]
+# 1. Dependances Python
+pip install -r requirements.txt
+# 2. Ingestion de la base de connaissances dans ChromaDB
+python -m rag.ingest --force
+# 3. Demarrage de l'API
+uvicorn api.main:app --reload --port 8000
+# 4. Frontend
+cd frontend && npm install && npm run dev
+# 5. CRM Odoo + PostgreSQL
+docker compose up -d
+python scripts/setup_odoo.py        # etapes CRM + source UTM
+# 6. (Optionnel) Preuve de faisabilite du fine-tuning
+python scripts/train_embedding.py
+python scripts/evaluate_embedding.py
+\end{lstlisting}

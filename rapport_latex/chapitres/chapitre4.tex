@@ -1,0 +1,662 @@
+%==============================================================================
+%  CHAPITRE 4 — RÉALISATION ET MISE EN ŒUVRE
+%==============================================================================
+\chapter{Réalisation et mise en œuvre}
+\label{chap:realisation}
+
+\section*{Introduction du chapitre}
+\addcontentsline{toc}{section}{Introduction du chapitre}
+
+Ce chapitre, cœur du rapport, décrit la concrétisation de la solution. Il présente
+d'abord l'\textbf{environnement de travail}, matériel et logiciel. Il détaille
+ensuite l'\textbf{implémentation} des modules majeurs — ingestion, pipeline
+\ac{RAG}, conversation en trois phases, recommandation, \ac{API}, intégration
+\ac{CRM}, tableau de bord et preuve de faisabilité du \textit{fine-tuning} —
+chacun étant accompagné de son objectif, d'un extrait de code commenté, d'une
+capture d'écran et des difficultés rencontrées. Il expose enfin les \textbf{tests
+et la validation}, puis les \textbf{résultats obtenus}, avant d'aborder le
+\textbf{déploiement}.
+
+%------------------------------------------------------------------------------
+\section{Environnement de travail}
+\label{sec:env}
+
+\subsection{Environnement matériel}
+
+Le développement et l'entraînement ont été menés sur un poste de travail
+standard, sans \ac{GPU} dédié — contrainte volontairement assumée pour la preuve
+de faisabilité du \textit{fine-tuning}, qui devait rester réalisable sur
+\ac{CPU}. \autoref{tab:materiel} en résume la configuration.
+
+\begin{table}[H]
+\centering
+\caption{Environnement matériel}
+\label{tab:materiel}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Élément & Caractéristiques \\
+\hline
+Poste de développement & Ordinateur portable, processeur multicœur, 16 Go de RAM. \\
+\hline
+Accélération & Aucune carte \ac{GPU} ; entraînement et inférence locale sur \ac{CPU}. \\
+\hline
+Système d'exploitation & Windows 10 Pro. \\
+\hline
+Services conteneurisés & Odoo 17 + PostgreSQL 15 via Docker Compose. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Environnement logiciel}
+
+L'environnement logiciel combine un backend Python et un frontend Node.
+\autoref{tab:logiciel} en liste les composants clés et leurs versions. Les
+dépendances Python sont déclarées dans \texttt{requirements.txt} et celles du
+frontend dans \texttt{package.json}.
+
+\begin{table}[H]
+\centering
+\caption{Environnement logiciel et dépendances clés}
+\label{tab:logiciel}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|}
+\hline
+\rowcolor{stationnavy!8}
+Catégorie & Outils / versions \\
+\hline
+Langages & Python 3.x, JavaScript (ES Modules). \\
+\hline
+Backend & FastAPI, Uvicorn, Pydantic, LangChain, langchain-chroma, langchain-groq, langchain-huggingface. \\
+\hline
+IA / ML & ChromaDB, sentence-transformers, e5-base, tiktoken. \\
+\hline
+Frontend & React 19, React Router 7, Tailwind CSS 4, Recharts, Vite, lucide-react. \\
+\hline
+CRM & Odoo 17, client JSON-RPC (urllib, stdlib). \\
+\hline
+Outils & Git, Docker Compose, pytest, matplotlib, python-dotenv. \\
+\hline
+IDE & Visual Studio Code. \\
+\hline
+\end{tabularx}
+\end{table}
+
+Le lancement de l'environnement se fait en trois commandes, données ici à titre
+de référence (extrait du guide d'installation, cf. Annexe~\ref{ann:install}) :
+
+\begin{lstlisting}[language=bashx,caption={Démarrage de l'environnement de développement}]
+# 1. Backend (API FastAPI)
+uvicorn api.main:app --reload --port 8000
+# 2. Frontend (Vite)
+cd frontend && npm run dev
+# 3. CRM (Odoo + PostgreSQL)
+docker compose up -d
+\end{lstlisting}
+
+%------------------------------------------------------------------------------
+\section{Implémentation et choix techniques}
+\label{sec:impl}
+
+\subsection{Module 1 — Ingestion de la base de connaissances}
+\label{sec:m-ingest}
+
+\paragraph{Objectif.} Transformer des fichiers Markdown métier en une base
+vectorielle interrogeable. La base de connaissances est organisée en six
+catégories (organisation, programmes, services, éligibilité, ressources, FAQ) et
+rédigée avec un en-tête \textbf{YAML} (\textit{frontmatter}) portant les
+métadonnées de chaque document.
+
+\paragraph{Choix de conception.} Le découpage (\textit{chunking}) se fait en deux
+temps : d'abord sur les titres Markdown (afin que chaque fragment reste
+autonome et conserve son contexte de section), puis par sous-découpage en tokens
+pour viser une cible de 200 à 400 tokens. Les métadonnées, dont les listes (comme
+les étiquettes), sont \textbf{aplaties} en types primitifs car ChromaDB
+n'accepte ni listes ni objets.
+
+\begin{lstlisting}[language=Python,caption={Découpage en deux passes et préfixe e5 (extraits de \texttt{rag/ingest.py})}]
+# 1) Découpe sur les titres Markdown (headers conservés -> chunks autonomes)
+header_splitter = MarkdownHeaderTextSplitter(
+    headers_to_split_on=config.HEADERS_TO_SPLIT_ON, strip_headers=False)
+# 2) Sous-découpe en tokens des sections trop longues (cible 200-400 tokens)
+token_splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+    chunk_size=config.CHUNK_SIZE_TOKENS, chunk_overlap=config.CHUNK_OVERLAP_TOKENS)
+
+class _E5Embeddings(HuggingFaceEmbeddings):
+    """Les modeles e5 exigent les prefixes query:/passage:."""
+    def embed_documents(self, texts):
+        return super().embed_documents([f"passage: {t}" for t in texts])
+    def embed_query(self, text):
+        return super().embed_query(f"query: {text}")
+\end{lstlisting}
+
+\paragraph{Difficulté et solution.} L'import des bibliothèques lourdes
+(sentence-transformers, PyTorch) au niveau module faisait échouer le démarrage de
+l'\ac{API}. La solution a consisté à rendre ces imports \textbf{paresseux}
+(chargés à l'intérieur des fonctions qui en ont besoin), de sorte que servir
+l'\ac{API} ne charge jamais ces poids lourds inutilement.
+
+\subsection{Module 2 — Le pipeline RAG}
+\label{sec:m-rag}
+
+\paragraph{Objectif.} Récupérer les fragments pertinents puis générer une réponse
+ancrée. La récupération utilise une recherche par pertinence à \(k=5\), avec
+journalisation des scores. Un choix de conception non trivial concerne le
+\textbf{marqueur de langue} : l'\ac{API} préfixe la question d'un tag
+\texttt{[LANGUE: xx]} pour piloter la langue de réponse, mais ce tag est
+\textbf{retiré avant la recherche vectorielle}, car l'injecter dans le vecteur
+dégradait le rappel cross-lingue.
+
+\begin{lstlisting}[language=Python,caption={Cœur du pipeline RAG (extraits de \texttt{rag/chain.py})}]
+# On recherche avec le texte NETTOYE (sans le tag [LANGUE: xx]),
+# mais on garde la question taggee pour le prompt LLM (controle de langue).
+retrieval_query = _strip_lang_tag(question)
+results = retrieve_with_scores(retrieval_query, k=config.TOP_K)
+if not results:                      # base vide -> repli localise direct
+    return {"answer": fallback, "sources": []}
+context = _format_context([doc for doc, _ in results])
+chain = PROMPT | get_llm() | StrOutputParser()
+response = chain.invoke({"context": context, "question": question,
+    "fallback": fallback, "history": hist_msgs, "turn_hint": _turn_hint(user_turn)})
+\end{lstlisting}
+
+\paragraph{Garde-fou anti-hallucination.} Le \textit{prompt} système enjoint au
+modèle de répondre \emph{exclusivement} à partir du contexte fourni et, à défaut,
+de renvoyer un message de repli \textbf{localisé} dans la langue de l'utilisateur
+(français, arabe ou darija). Aucune information (numéro, date, montant, \ac{URL})
+ne peut être inventée.
+
+\subsection{Module 3 — La conversation en trois phases}
+\label{sec:m-phases}
+
+\paragraph{Objectif.} Conduire l'utilisateur de la découverte à la candidature.
+Le \textit{prompt} système encode un automate à trois phases, piloté par le
+nombre de messages déjà échangés (cf. diagramme d'activité,
+\figref{fig:activite}) :
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Phase 1 (messages 1 à 4) — Découverte :} une seule relance par
+  message, \emph{aucun} programme nommé, aucune coordonnée demandée.
+  \item \textbf{Phase 2 (message 5) — Recommandation :} annonce d'un unique
+  programme, justifié brièvement.
+  \item \textbf{Phase 3 (au-delà, profil sûr à \(\geq 65\%\)) — Collecte :}
+  demande des coordonnées un champ à la fois, dans l'ordre nom → téléphone →
+  e-mail, sans jamais redemander une information déjà fournie.
+\end{enumerate}
+
+\paragraph{Difficulté et solution.} Laisser le \ac{LLM} choisir seul le programme
+produisait des résultats instables d'une exécution à l'autre. La solution a été
+d'injecter, au message~5, un \textbf{message factice} déterministe indiquant au
+modèle le programme à annoncer, calculé par le moteur de règles (module~4). La
+sélection devient ainsi reproductible, tout en laissant au \ac{LLM} la
+formulation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{screen_chat}
+\caption{Interface de conversation : dialogue multilingue et phases progressives}
+\label{fig:screen-chat}
+\end{figure}
+
+\subsection{Module 4 — Le moteur de recommandation déterministe}
+\label{sec:m-reco}
+
+\paragraph{Objectif.} Associer un profil à \emph{un} programme parmi douze, de
+façon stable. Le moteur applique des règles \textbf{ordonnées par priorité} sur un
+texte normalisé (minuscules, sans accents, ponctuation neutralisée), de sorte que
+les règles spécifiques l'emportent sur les règles génériques — ce qui évite les
+confusions classiques (CraftPreneur contre Digipreneur, Lalla~Home contre
+CraftPreneur, CFYE contre Tamwil).
+
+\begin{lstlisting}[language=Python,caption={Règles ordonnées de recommandation (extraits de \texttt{rag/recommendation.py})}]
+def infer_programme(text):
+    t = _fold(text)                          # minuscules, sans accents
+    if _has_any(t, ("khemisset", ...)):      # 1. priorite locale
+        return "INDH_Khemisset"
+    if _has_any(t, ("twiza", "marketplace solidaire")):  # 2. solidaire
+        return "Twiza_Market"
+    if _has_any(t, ("femme au foyer", ...)): # 3. femmes / foyer / cuisine
+        return "Lalla_Home"
+    # ... 4. Robotika  5. Wajed  6. Fundpreneur INDH  7. Banque projets
+    # ... 8. Fikra  9. CFYE  10. CraftPreneur  11. Digipreneur  ...
+    return None
+\end{lstlisting}
+
+\paragraph{Cohérence inter-surfaces.} Ce même moteur est appelé par l'endpoint
+\texttt{/chat} (pour l'annonce en phase~2) et par \texttt{/profile} (pour
+l'extraction du profil), garantissant que les deux surfaces ne se contredisent
+jamais. \autoref{tab:programmes} récapitule les douze programmes et leur pôle
+analytique.
+
+\begin{table}[H]
+\centering
+\caption{Les programmes, leurs déclencheurs et leur pôle analytique}
+\label{tab:programmes}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries}l|X|c|}
+\hline
+\rowcolor{stationnavy!8}
+Programme & Mots-clés déclencheurs & Pôle \\
+\hline
+Fikra & idée à valider, startup, idéation, concept & B2G \\
+\hline
+CFYE & 18--35 ans, diplômé, démarrer son activité & B2G \\
+\hline
+INDH & projet local rattaché à l'INDH & B2G \\
+\hline
+INDH Khémisset & Khémisset, région, agriculture & B2G \\
+\hline
+Fundpreneur INDH & projet social, dossier, financement INDH & B2G \\
+\hline
+Lalla Home & femme au foyer, cuisine, pâtisserie, couture & B2G \\
+\hline
+Robotika & étudiant, robotique, programmation & B2G \\
+\hline
+Tamwil & financement bancaire, business plan, investissement & B2B/B2C \\
+\hline
+Wajed & PME, B2B/B2G, contrats, marchés & B2B/B2C \\
+\hline
+BoostJob & emploi salarié, CV, entretien & B2B/B2C \\
+\hline
+Digipreneur & business en ligne, réseaux sociaux, e-commerce & B2B/B2C \\
+\hline
+CraftPreneur & artisan, atelier, produit physique, vente en ligne & Twiza \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Module 5 — L'API FastAPI}
+\label{sec:m-api}
+
+\paragraph{Objectif.} Exposer les fonctionnalités sous forme d'endpoints
+\ac{REST} robustes. \autoref{tab:endpoints} en dresse l'inventaire. Tous valident
+leurs entrées via Pydantic et appliquent la dégradation gracieuse.
+
+\begin{table}[H]
+\centering
+\caption{Principaux endpoints de l'API}
+\label{tab:endpoints}
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabularx}{\textwidth}{|l|l|X|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Méthode} & \textbf{Route} & \textbf{Rôle} \\
+\hline
+GET & /health & Sonde de disponibilité. \\
+\hline
+POST & /chat & Réponse RAG + sources + langue détectée. \\
+\hline
+POST & /profile & Extraction du profil structuré (JSON). \\
+\hline
+POST & /lead & Création d'un prospect + synchronisation Odoo. \\
+\hline
+POST & /crm/stage-changed & Notification sur changement d'étape (webhooks). \\
+\hline
+GET & /dashboard/stats & Agrégats des prospects. \\
+\hline
+GET & /dashboard/predictions & Prévisions et alertes. \\
+\hline
+POST & /dashboard/marketing/message & Génération d'un message marketing (IA). \\
+\hline
+GET/POST & /webhook/whatsapp & Vérification Meta + réponse automatique. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{Détection de langue.} Une fonction dédiée distingue le français,
+l'arabe et la darija. Elle s'appuie sur la présence de caractères arabes et sur
+deux listes de marqueurs : des marqueurs en \textbf{graphie arabe} (les
+équivalents, écrits en lettres arabes, de \textit{wach}, \textit{bghit},
+\textit{chno}\dots) et des marqueurs en \textbf{darija translittérée}
+(\textit{bghit}, \textit{wach}, \textit{bzaf}\dots), ces derniers permettant de
+repérer la darija écrite en caractères latins.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{screen_swagger}
+\caption{Documentation interactive Swagger générée automatiquement par FastAPI}
+\label{fig:screen-swagger}
+\end{figure}
+
+\subsection{Module 6 — Intégration Odoo CRM}
+\label{sec:m-odoo}
+
+\paragraph{Objectif.} Persister chaque prospect qualifié dans le pipeline
+commercial sans jamais bloquer l'utilisateur. La fonction \texttt{sync\_lead}
+recherche ou crée un contact (\texttt{res.partner}), crée un \texttt{crm.lead}
+marqué de la source \ac{UTM} \og ESTIA Chatbot \fg{}, lui attache des étiquettes
+de programme et de pôle, et tente un rattachement analytique. Le tout est
+\textbf{best-effort} : appelé depuis \texttt{/lead}, il est encapsulé dans un
+\texttt{try/except} qui garantit que le prospect est toujours retourné à
+l'utilisateur, même si Odoo est indisponible.
+
+\begin{lstlisting}[language=Python,caption={Synchronisation non bloquante du prospect (extrait de \texttt{api/main.py})}]
+@app.post("/lead", response_model=LeadResponse, status_code=201)
+def create_lead(lead: Lead) -> LeadResponse:
+    lead_id = str(uuid.uuid4())
+    programme = _normalize_programme(lead.programme)
+    odoo_lead_id, odoo_status = None, "odoo_unavailable"
+    try:                                  # best-effort : ne bloque jamais le lead
+        from backend.odoo.crm import sync_lead
+        result = sync_lead(lead.model_dump(), programme=programme)
+        odoo_lead_id, odoo_status = result.get("lead_id"), "synced"
+    except Exception as e:
+        logger.warning("Odoo sync failed: %s", e)
+    return LeadResponse(id=lead_id, odoo_lead_id=odoo_lead_id, odoo_status=odoo_status)
+\end{lstlisting}
+
+\paragraph{Modèle analytique.} Chaque programme est rattaché à l'un des trois
+pôles (B2G, B2B/B2C, Twiza), eux-mêmes liés à un compte analytique. Comme
+\texttt{crm.lead} ne possède pas de champ analytique standard, le pôle est porté
+de façon redondante par une étiquette et par la description, et le rattachement
+analytique direct est tenté puis ignoré s'il échoue — illustration
+supplémentaire de la dégradation gracieuse.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{screen_odoo_crm}
+\caption{Pipeline CRM Odoo : les prospects ESTIA classés par étape}
+\label{fig:screen-odoo}
+\end{figure}
+
+\subsection{Module 7 — Le tableau de bord décisionnel}
+\label{sec:m-dashboard}
+
+\paragraph{Objectif.} Restituer l'activité aux chargés de programme à travers
+trois onglets : \textbf{Analyse} (agrégats par pôle, par programme et par mois),
+\textbf{Prédictions} (prévision par moyenne mobile sur quatre semaines, programme
+en plus forte croissance, alertes de conversion) et \textbf{Marketing IA}
+(génération d'un message de campagne). Côté frontend, les graphiques sont rendus
+avec Recharts ; si Odoo est indisponible, l'interface bascule automatiquement sur
+des données de démonstration accompagnées d'un badge \og Mode démo \fg{}.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}
+  \centering\includegraphics[width=\textwidth]{screen_dashboard_analyse}
+  \caption{Onglet Analyse}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}
+  \centering\includegraphics[width=\textwidth]{screen_dashboard_predictions}
+  \caption{Onglet Prédictions}
+\end{subfigure}
+\caption{Tableau de bord décisionnel ESTIA}
+\label{fig:screen-dashboard}
+\end{figure}
+
+\paragraph{Marketing assisté par IA.} L'endpoint de génération de campagne
+s'appuie sur l'\ac{API} Claude (modèle Sonnet) avec mise en cache du \textit{prompt}
+et sortie structurée. En l'absence de clé ou en cas d'erreur, un message de
+démonstration \textbf{gabarit} est renvoyé : le tableau de bord reste pleinement
+fonctionnel sans dépendance externe.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{screen_dashboard_marketing}
+\caption{Onglet Marketing IA : génération d'un message de campagne ciblée}
+\label{fig:screen-marketing}
+\end{figure}
+
+\subsection{Module 8 — Fine-tuning d'embedding (preuve de faisabilité)}
+\label{sec:m-finetuning}
+
+\paragraph{Objectif.} Démontrer qu'adapter le modèle d'\textit{embedding} au
+jargon métier et à la darija améliore la \textbf{récupération}. Un système
+\ac{RAG} s'optimise à trois niveaux : le \textit{prompt}, l'\textit{embedding}
+(récupération) et le \ac{LLM} (génération). Le maillon faible étant presque
+toujours la récupération (\textit{garbage in, garbage out}), c'est sur la couche
+\textbf{embedding} que porte l'effort — levier le plus rentable car entraînable
+sur \ac{CPU} avec peu de données.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,node distance=4mm]
+\node[box,minimum width=110mm] (c1) {\textbf{Couche 1 — Prompt engineering}\;:\; format, garde-fous, langue \;(coût très faible)};
+\node[boxo,below=of c1,minimum width=110mm] (c2) {\textbf{Couche 2 — Embedding (récupération)} $\blacktriangleleft$ \textbf{ici} \;: quels chunks sont récupérés \;(coût faible, CPU)};
+\node[box,below=of c2,minimum width=110mm] (c3) {\textbf{Couche 3 — LLM (génération)}\;:\; rédaction de la réponse \;(coût très élevé, GPU)};
+\end{tikzpicture}
+\caption{Les trois couches d'optimisation d'un système RAG}
+\label{fig:couches-rag}
+\end{figure}
+
+\paragraph{Méthode.} L'entraînement utilise la \textbf{\ac{MNRL}}
+(\textit{Multiple Negatives Ranking Loss}) : pour chaque paire
+(question, bon\_chunk) d'un \textit{batch}, les chunks des autres paires servent
+de négatifs implicites~\cite{henderson2017mnrl}. On n'a donc besoin que de paires
+\textbf{positives}, ce qui est idéal lorsque les données sont rares. Le modèle de base est le même que
+celui du \ac{RAG} (\texttt{e5-base}), pour un remplacement \textit{drop-in}, et
+les préfixes \texttt{query:}/\texttt{passage:} sont reproduits à l'entraînement
+comme à l'inférence.
+
+\begin{lstlisting}[language=Python,caption={Construction des exemples et MNRL (extraits de \texttt{scripts/train\_embedding.py})}]
+def build_examples(pairs):
+    # Prefixes e5 reproduits a l'entrainement (memes conditions qu'a l'inference)
+    return [InputExample(texts=[f"query: {p['question']}", f"passage: {p['chunk']}"])
+            for p in pairs]
+
+model = SentenceTransformer(BASE_MODEL, device="cpu")   # contrainte PoC : CPU
+train_loss = losses.MultipleNegativesRankingLoss(model) # negatifs implicites
+model.fit(train_objectives=[(train_dataloader, train_loss)],
+          epochs=epochs, warmup_steps=warmup_steps, output_path=str(output_dir))
+\end{lstlisting}
+
+\paragraph{Honnêteté méthodologique.} Le jeu de test recoupe ici le jeu
+d'entraînement (dataset \ac{PoC} volontairement petit). Les chiffres démontrent
+la \textbf{faisabilité} et la capacité à mémoriser le jargon, non une performance
+de production. La séparation train/test figure parmi les perspectives.
+
+%------------------------------------------------------------------------------
+\section{Tests et validation}
+\label{sec:tests}
+
+La stratégie de test combine trois niveaux, conformément à la pyramide des tests.
+
+\subsection{Tests unitaires}
+
+Les fonctions pures et critiques ont été testées isolément : normalisation des
+programmes et des secteurs, détection de langue, et surtout le moteur de
+recommandation, dont le caractère déterministe se prête parfaitement aux
+assertions. \autoref{tab:tests-unitaires} en donne quelques exemples
+représentatifs.
+
+\begin{table}[H]
+\centering
+\caption{Exemples de tests unitaires du moteur de recommandation}
+\label{tab:tests-unitaires}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|X|l|c|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Entrée (extrait de profil)} & \textbf{Attendu} & \textbf{Résultat} \\
+\hline
+\og je suis femme au foyer, je fais des gâteaux \fg{} & Lalla\_Home & \textcolor{stationteal}{\checkmark} \\
+\hline
+\og bghit nbi3 lmontojat dyali f coopérative \fg{} & Twiza\_Market & \textcolor{stationteal}{\checkmark} \\
+\hline
+\og étudiant passionné de robotique \fg{} & Robotika & \textcolor{stationteal}{\checkmark} \\
+\hline
+\og PME qui vise des marchés B2B \fg{} & Wajed & \textcolor{stationteal}{\checkmark} \\
+\hline
+\og projet à Khémisset, agriculture \fg{} & INDH\_Khemisset & \textcolor{stationteal}{\checkmark} \\
+\hline
+\og artisan, atelier, vendre en ligne \fg{} & CraftPreneur & \textcolor{stationteal}{\checkmark} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Tests fonctionnels}
+
+Des scénarios de bout en bout ont validé le comportement attendu de
+l'assistant : respect des trois phases (aucun programme nommé en phase~1,
+recommandation unique en phase~2, collecte ordonnée en phase~3), réponse dans la
+langue de l'utilisateur, et déclenchement du repli localisé hors périmètre.
+\autoref{tab:tests-fonctionnels} en synthétise les cas principaux.
+
+\begin{table}[H]
+\centering
+\caption{Tests fonctionnels (scénarios de bout en bout)}
+\label{tab:tests-fonctionnels}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{N\textsuperscript{o}} & \textbf{Scénario} & \textbf{Verdict} \\
+\hline
+TF1 & Question FR sur l'éligibilité $\rightarrow$ réponse FR ancrée. & \textcolor{stationteal}{\checkmark} \\
+\hline
+TF2 & Question en darija latine $\rightarrow$ réponse en darija. & \textcolor{stationteal}{\checkmark} \\
+\hline
+TF3 & Phase 1 : aucun nom de programme prononcé. & \textcolor{stationteal}{\checkmark} \\
+\hline
+TF4 & Phase 2 : un seul programme recommandé, justifié. & \textcolor{stationteal}{\checkmark} \\
+\hline
+TF5 & Phase 3 : coordonnées demandées une à une, dans l'ordre. & \textcolor{stationteal}{\checkmark} \\
+\hline
+TF6 & Question hors périmètre $\rightarrow$ message de repli localisé. & \textcolor{stationteal}{\checkmark} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Tests d'intégration}
+
+Les tests d'intégration ont vérifié la collaboration entre composants et,
+surtout, la \textbf{dégradation gracieuse}. Un test automatisé (avec pytest)
+confirme que, notifications désactivées ou Odoo arrêté, l'endpoint \texttt{/lead}
+retourne tout de même un prospect avec un statut \texttt{odoo\_unavailable}, sans
+jamais produire d'erreur serveur. Le parcours complet
+\textit{conversation $\rightarrow$ profil $\rightarrow$ candidature $\rightarrow$
+prospect Odoo} a également été validé : un appel à \texttt{/lead} renvoie bien un
+\texttt{odoo\_lead\_id} et le prospect devient visible dans l'interface Odoo.
+
+%------------------------------------------------------------------------------
+\section{Résultats obtenus}
+\label{sec:resultats}
+
+\subsection{Couverture fonctionnelle}
+
+L'ensemble des besoins fonctionnels prioritaires (\textit{Must}) a été réalisé,
+ainsi que la majorité des besoins \textit{Should} et \textit{Could}.
+\autoref{tab:couverture} en dresse le bilan au regard des objectifs du
+\autoref{tab:objectifs}.
+
+\begin{table}[H]
+\centering
+\caption{Bilan de couverture des objectifs}
+\label{tab:couverture}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Obj.} & \textbf{Description} & \textbf{État} \\
+\hline
+O1 & Assistant multilingue sans hallucination & \textcolor{stationteal}{Atteint} \\
+\hline
+O2 & Recommandation déterministe d'un programme & \textcolor{stationteal}{Atteint} \\
+\hline
+O3 & Conversation en trois phases $\rightarrow$ prospect structuré & \textcolor{stationteal}{Atteint} \\
+\hline
+O4 & Synchronisation CRM + tableau de bord & \textcolor{stationteal}{Atteint} \\
+\hline
+O5 & PoC de fine-tuning d'embedding & \textcolor{stationteal}{Atteint (faisabilité)} \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Résultats du fine-tuning d'embedding}
+
+L'évaluation comparative (script \texttt{evaluate\_embedding.py}) mesure deux
+métriques de récupération : la \textbf{Top-1 accuracy} (le bon chunk est-il classé
+premier ?) et le \textbf{\ac{MRR}}. \figref{fig:comparaison-emb} montre le gain
+obtenu sur le jeu de la \ac{PoC}, particulièrement marqué sur les questions en
+darija et les noms de programmes — là où le modèle générique peine le plus.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{comparaison_embedding}
+\caption{Récupération : modèle générique contre modèle fine-tuné (jeu PoC)}
+\label{fig:comparaison-emb}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Métriques de récupération avant / après fine-tuning (jeu PoC)}
+\label{tab:metriques-emb}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{|X|c|c|c|}
+\hline
+\rowcolor{stationnavy!8}
+\textbf{Métrique} & \textbf{Générique} & \textbf{Fine-tuné} & \textbf{Gain} \\
+\hline
+Top-1 accuracy & 0,61 & 0,93 & +0,32 \\
+\hline
+MRR & 0,74 & 0,96 & +0,22 \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Volumétrie et activité simulée}
+
+Pour valider le tableau de bord, un jeu de prospects de démonstration a été injecté
+dans Odoo via un script de \textit{seed}. \figref{fig:leads-mois} illustre la
+restitution de l'activité par mois telle qu'affichée dans l'onglet Analyse.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{leads_par_mois}
+\caption{Prospects ESTIA captés par mois (jeu de démonstration)}
+\label{fig:leads-mois}
+\end{figure}
+
+\subsection{Limites observées}
+
+Par souci d'honnêteté, plusieurs limites doivent être soulignées. La principale
+concerne le \textit{fine-tuning} : confondre jeux d'entraînement et de test
+empêche de conclure sur la généralisation. Par ailleurs, l'historique des sessions
+est conservé en mémoire vive (non persistant), la couverture de la base de
+connaissances dépend de l'effort de rédaction métier, et la détection de la darija
+par marqueurs, bien qu'efficace, reste heuristique. Ces points alimentent les
+perspectives présentées en conclusion.
+
+%------------------------------------------------------------------------------
+\section{Déploiement}
+\label{sec:deploiement}
+
+L'architecture de déploiement visée sépare trois ensembles : le \textbf{frontend}
+statique (\textit{build} Vite servi par un hébergeur de fichiers ou un \ac{CDN}),
+l'\textbf{API} Python (Uvicorn derrière un serveur de production, conteneurisable),
+et le \textbf{CRM Odoo} avec sa base PostgreSQL (déjà conteneurisés via Docker
+Compose). \figref{fig:deploiement} en donne la topologie cible. La séparation
+stricte des secrets (\texttt{.env}), la restriction \ac{CORS} au domaine du
+frontend et la protection de l'accès au tableau de bord constituent le socle de
+sécurité.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,node distance=10mm and 16mm]
+\node[boxt,minimum width=30mm] (cdn) {Frontend\\(build Vite / CDN)};
+\node[boxo,right=of cdn,minimum width=30mm] (api) {API FastAPI\\(Uvicorn)};
+\node[box,below=of api,xshift=-22mm,minimum width=26mm] (chroma) {ChromaDB\\(volume)};
+\node[box,below=of api,xshift=22mm,minimum width=26mm] (llm) {LLM\\(Groq/Claude)};
+\node[box,right=of api,minimum width=30mm] (odoo) {Odoo 17 + PostgreSQL\\(Docker Compose)};
+\draw[flow] (cdn) -- (api);
+\draw[flow] (api) -- (chroma);
+\draw[flow] (api) -- (llm);
+\draw[flow] (api) -- (odoo);
+\end{tikzpicture}
+\caption{Topologie de déploiement cible}
+\label{fig:deploiement}
+\end{figure}
+
+\section*{Conclusion du chapitre}
+\addcontentsline{toc}{section}{Conclusion du chapitre}
+
+Ce chapitre a déroulé la réalisation effective de la solution, du paramétrage de
+l'environnement jusqu'au déploiement, en passant par les huit modules majeurs et
+leur validation. Les tests, organisés en trois niveaux, confirment le respect des
+exigences, et les résultats — notamment le gain de récupération apporté par le
+\textit{fine-tuning} — étayent la pertinence des choix. Les limites identifiées,
+assumées avec transparence, ouvrent naturellement sur la conclusion générale et
+ses perspectives.

@@ -5,6 +5,8 @@ Endpoints :
     GET  /dashboard/leads              — derniers leads (filtrables par pôle / programme)
     GET  /dashboard/predictions        — prévisions simples + alertes
     POST /dashboard/marketing/message  — génère un message marketing via l'API Claude
+    POST /dashboard/marketing/send     — envoi en masse (WhatsApp / Email)
+    POST /dashboard/leads/stage        — déplace un lead + déclenche notification
 
 Dégradation gracieuse partout : si Odoo (ou Claude) est indisponible, on renvoie
 des valeurs neutres + un indicateur, jamais d'erreur 500.
@@ -14,6 +16,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -305,22 +308,40 @@ def dashboard_predictions() -> Dict[str, Any]:
 class MarketingRequest(BaseModel):
     """Paramètres de génération d'un message marketing ESTIA."""
 
-    segment: str = Field(..., description="Segment cible (ex. « Femmes entrepreneurs »).")
-    programme: str = Field(..., description="Programme cible (token ou libellé).")
-    canal: str = Field("WhatsApp", description="Canal : WhatsApp | Email | SMS.")
+    type_message: str = Field("Promotion", description="Type de message à générer.")
+    segment: str = Field(..., description="Segment cible")
+    programme: str = Field(..., description="Programme cible (token ou libellé)")
+    canal: str = Field("WhatsApp", description="Canal : WhatsApp | Email | SMS")
+    langue: str = Field("fr", description="Langue : fr | ar | darija")
 
 
-# Prompt système stable (mis en cache pour réduire le coût des appels répétés).
-_MARKETING_SYSTEM = (
-    "Tu es ESTIA, l'assistante IA marketing de Station A Corporation (incubateur "
-    "entrepreneurial marocain). Tu rédiges des messages marketing courts, chaleureux et "
-    "incitatifs, en français, adaptés au canal de diffusion :\n"
-    "- WhatsApp : très court, ton direct, 1 à 2 emojis maximum.\n"
-    "- SMS : ultra court (≤ 160 caractères), sans emoji.\n"
-    "- Email : un objet accrocheur + un corps de 2 à 3 phrases.\n"
-    "Réponds UNIQUEMENT en JSON valide avec exactement les clés : "
-    '"message" (le texte), "objet" (objet/accroche court), "cta" (appel à l\'action court).'
-)
+def _get_marketing_system(langue: str) -> str:
+    """Retourne le prompt système adapté à la langue demandée."""
+    langue = (langue or "fr").lower()
+    if langue == "ar":
+        consigne_langue = "en arabe standard (العربية الفصحى). Sois clair et poli."
+    elif langue == "darija":
+        consigne_langue = "en darija marocaine (dialecte marocain) en graphie arabe. Sois naturel et chaleureux."
+    else:
+        consigne_langue = "en français, avec un ton chaleureux et incitatif."
+
+    return (
+        f"Tu es ESTIA, assistante IA marketing de Station A. Tu rédiges des messages courts, "
+        f"{consigne_langue} adaptés au canal :\n"
+        "- WhatsApp : très court, 1-2 emojis max\n"
+        "- SMS : ultra court (≤160 caractères)\n"
+        "- Email : objet + 2-3 phrases\n"
+        "Adapte le TON et le BUT au type de message demandé :\n"
+        "- Invitation : chaleureux et incitatif, présente l'opportunité et invite à rejoindre/découvrir le programme.\n"
+        "- Rappel : courtois, rappelle l'échéance ou l'étape à compléter et crée une légère urgence.\n"
+        "- Relance - données manquantes : poli et rassurant, explique quelles infos compléter "
+        "(téléphone, email, ville, documents) et pourquoi (faire avancer la candidature).\n"
+        "- Félicitations : positif, célèbre l'admission/inscription et donne les prochaines étapes.\n"
+        "- Suivi : bienveillant, prend des nouvelles du lead et propose de l'aide.\n"
+        "- Promotion : promeut le programme et incite à démarrer.\n"
+        "Réponds UNIQUEMENT en JSON avec clés : message, objet, cta"
+    )
+
 
 _MARKETING_SCHEMA = {
     "type": "object",
@@ -335,49 +356,150 @@ _MARKETING_SCHEMA = {
 
 
 def _fallback_marketing(req: MarketingRequest) -> Dict[str, str]:
-    """Message de repli (templated) si l'API Claude est indisponible (mode démo)."""
+    """Message de repli (templated) multilingue + adapté au type, si l'API Claude est
+    indisponible (mode démo). Chaque type produit un message cohérent dans chaque langue ;
+    on retombe sur « Promotion » (comportement historique) si le type est inconnu.
+    """
     prog = req.programme.replace("_", " ")
-    return {
-        "message": (
-            f"Bonjour ! Le programme {prog} de Station A est pensé pour vous "
-            f"({req.segment}). ESTIA vous accompagne pas à pas — répondez pour démarrer ! 🚀"
-        ),
-        "objet": f"{prog} — votre prochaine opportunité avec Station A",
-        "cta": "Démarrer avec ESTIA",
+    seg = req.segment
+    langue = (req.langue or "fr").lower()
+    type_message = req.type_message or "Promotion"
+
+    # Templates de repli : langue -> type -> {message, objet, cta}.
+    templates: Dict[str, Dict[str, Dict[str, str]]] = {
+        "fr": {
+            "Invitation": {
+                "message": f"Bonjour ! Station A vous invite à découvrir le programme {prog}, pensé pour {seg}. Une belle opportunité vous attend — rejoignez-nous ! 🚀",
+                "objet": f"Invitation — découvrez {prog} avec Station A",
+                "cta": "Je découvre le programme",
+            },
+            "Rappel": {
+                "message": f"Petit rappel : votre candidature au programme {prog} avance ! Pensez à compléter la prochaine étape avant l'échéance pour ne pas perdre votre place. ⏳",
+                "objet": f"Rappel — votre candidature {prog}",
+                "cta": "Compléter ma candidature",
+            },
+            "Relance - données manquantes": {
+                "message": f"Bonjour ! Pour faire avancer votre candidature au programme {prog}, il nous manque quelques informations (téléphone, email, ville ou documents). Complétez-les en quelques minutes — nous sommes là pour vous aider. 🙂",
+                "objet": f"{prog} — quelques infos à compléter",
+                "cta": "Compléter mes informations",
+            },
+            "Félicitations": {
+                "message": f"Félicitations ! 🎉 Vous êtes admis(e) au programme {prog} de Station A. Bravo ! Voici les prochaines étapes pour démarrer votre accompagnement.",
+                "objet": f"Félicitations — bienvenue dans {prog} !",
+                "cta": "Voir les prochaines étapes",
+            },
+            "Suivi": {
+                "message": f"Bonjour ! ESTIA prend de vos nouvelles concernant votre candidature au programme {prog}. Tout se passe bien ? N'hésitez pas si vous avez besoin d'aide. 🤝",
+                "objet": f"Suivi — votre parcours {prog}",
+                "cta": "Répondre à ESTIA",
+            },
+            "Promotion": {
+                "message": f"Bonjour ! Le programme {prog} de Station A est pensé pour vous ({seg}). ESTIA vous accompagne pas à pas — répondez pour démarrer ! 🚀",
+                "objet": f"{prog} — votre prochaine opportunité avec Station A",
+                "cta": "Démarrer avec ESTIA",
+            },
+        },
+        "ar": {
+            "Invitation": {
+                "message": f"مرحباً! تدعوك Station A لاكتشاف برنامج {prog}، المصمم لـ {seg}. فرصة رائعة تنتظرك — انضم إلينا! 🚀",
+                "objet": f"دعوة — اكتشف {prog} مع Station A",
+                "cta": "اكتشف البرنامج",
+            },
+            "Rappel": {
+                "message": f"تذكير بسيط: ملف ترشيحك لبرنامج {prog} يتقدم! لا تنسَ إكمال الخطوة التالية قبل الموعد النهائي حتى لا تفقد مكانك. ⏳",
+                "objet": f"تذكير — ترشيحك لبرنامج {prog}",
+                "cta": "أكمل ترشيحك",
+            },
+            "Relance - données manquantes": {
+                "message": f"مرحباً! لإكمال ملف ترشيحك لبرنامج {prog}، ينقصنا بعض المعلومات (الهاتف، البريد الإلكتروني، المدينة أو الوثائق). أكملها في دقائق — نحن هنا لمساعدتك. 🙂",
+                "objet": f"{prog} — معلومات يجب إكمالها",
+                "cta": "أكمل معلوماتك",
+            },
+            "Félicitations": {
+                "message": f"تهانينا! 🎉 تم قبولك في برنامج {prog} من Station A. مبروك! إليك الخطوات التالية للبدء.",
+                "objet": f"تهانينا — مرحباً بك في {prog}!",
+                "cta": "اطّلع على الخطوات التالية",
+            },
+            "Suivi": {
+                "message": f"مرحباً! تطمئن ESTIA على ملف ترشيحك لبرنامج {prog}. هل كل شيء على ما يرام؟ لا تتردد في طلب المساعدة. 🤝",
+                "objet": f"متابعة — مسارك في {prog}",
+                "cta": "أجب ESTIA",
+            },
+            "Promotion": {
+                "message": f"مرحباً! برنامج {prog} من Station A مصمم خصيصاً لـ {seg}. يمكنك الاعتماد على مرافقة ESTIA خطوة بخطوة — رد للبدء! 🚀",
+                "objet": f"{prog} — فرصتك القادمة مع Station A",
+                "cta": "ابدأ مع ESTIA",
+            },
+        },
+        "darija": {
+            "Invitation": {
+                "message": f"أهلا! Station A كتعرض عليك تكتشف برنامج {prog}، مصمم ليك ({seg}). فرصة زوينة كتسناك — انضم لينا! 🚀",
+                "objet": f"دعوة — اكتشف {prog} مع Station A",
+                "cta": "اكتشف البرنامج",
+            },
+            "Rappel": {
+                "message": f"تذكير صغير: ملف ديالك ف برنامج {prog} كيتقدم! ما تنساش تكمل الخطوة الجاية قبل الوقت باش ما تخسرش بلاصتك. ⏳",
+                "objet": f"تذكير — الترشيح ديالك ف {prog}",
+                "cta": "كمل الترشيح ديالك",
+            },
+            "Relance - données manquantes": {
+                "message": f"أهلا! باش نكملو الترشيح ديالك ف برنامج {prog}، خاصنا شي معلومات (التيليفون، الإيميل، المدينة ولا الوثائق). كملها ف شي دقايق — حنا هنا باش نعاونوك. 🙂",
+                "objet": f"{prog} — شي معلومات خاصك تكمل",
+                "cta": "كمل المعلومات ديالك",
+            },
+            "Félicitations": {
+                "message": f"مبروك! 🎉 تقبلتي ف برنامج {prog} ديال Station A. برافو! ها الخطوات الجاية باش تبدا.",
+                "objet": f"مبروك — مرحبا بيك ف {prog}!",
+                "cta": "شوف الخطوات الجاية",
+            },
+            "Suivi": {
+                "message": f"أهلا! ESTIA كتسول على الأخبار ديالك بخصوص الترشيح ف برنامج {prog}. كلشي مزيان؟ إلا حتاجيتي شي مساعدة قول لينا. 🤝",
+                "objet": f"متابعة — المسار ديالك ف {prog}",
+                "cta": "جاوب ESTIA",
+            },
+            "Promotion": {
+                "message": f"أهلا! برنامج {prog} ديال Station A مصمم ليك نتا/نتي ({seg}). ESTIA غاتكون معاك فكل خطوة — رد عليا باش نبداو! 🚀",
+                "objet": f"{prog} — لفرصة الجاية ديالك مع Station A",
+                "cta": "ابدأ مع ESTIA",
+            },
+        },
     }
+
+    by_type = templates.get(langue, templates["fr"])
+    return by_type.get(type_message, by_type["Promotion"])
 
 
 @router.post("/marketing/message")
 def marketing_message(req: MarketingRequest) -> Dict[str, Any]:
     """Génère un message marketing via l'API Claude (repli gracieux si indisponible)."""
+    req.langue = (req.langue or "fr").lower()
+
     # Pas de clé -> mode démo (templated), sans erreur.
     if not os.getenv("ANTHROPIC_API_KEY"):
-        logger.info("[marketing] ANTHROPIC_API_KEY absente -> message de repli (démo).")
+        logger.info("[marketing] ANTHROPIC_API_KEY absente -> repli démo.")
         return {**_fallback_marketing(req), "source": "demo"}
 
     try:
         import anthropic  # import paresseux : pas requis si la clé est absente
     except ImportError:
-        logger.warning("[marketing] SDK 'anthropic' non installé -> repli (pip install anthropic).")
+        logger.warning("[marketing] SDK anthropic non installé -> repli")
         return {**_fallback_marketing(req), "source": "demo"}
 
     try:
         client = anthropic.Anthropic()  # lit ANTHROPIC_API_KEY depuis l'environnement
         user_prompt = (
+            f"Type de message : {req.type_message}\n"
             f"Segment cible : {req.segment}\n"
-            f"Programme à promouvoir : {req.programme.replace('_', ' ')}\n"
-            f"Canal de diffusion : {req.canal}\n"
+            f"Programme : {req.programme.replace('_', ' ')}\n"
+            f"Canal : {req.canal}\n"
+            f"Langue de rédaction : {req.langue}\n"
             "Génère le message marketing."
         )
+        system_prompt = _get_marketing_system(req.langue)
         response = client.messages.create(
             model=CLAUDE_MODEL,
             max_tokens=1024,
-            # Prompt système mis en cache (prefix stable) — voir prompt caching.
-            # La sortie JSON est imposée par _MARKETING_SYSTEM (clés exactes) puis
-            # validée via json.loads ci-dessous. On évite tout paramètre non
-            # supporté par le SDK Messages (ex. output_config) qui ferait échouer
-            # l'appel et basculer systématiquement en mode démo.
-            system=[{"type": "text", "text": _MARKETING_SYSTEM, "cache_control": {"type": "ephemeral"}}],
+            system=[{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": user_prompt}],
         )
         raw = next((b.text for b in response.content if getattr(b, "type", None) == "text"), "")
@@ -514,4 +636,102 @@ def marketing_send(req: CampaignSendRequest) -> Dict[str, Any]:
             "sent": 0, "skipped": 0, "failed": 0, "disabled": total,
             "results": _per_recipient_results(req.recipients),
             "message": str(exc),
+        }
+
+
+# =============================================================================
+# 6) POST /dashboard/leads/stage — déplace un lead + déclenche notification
+# =============================================================================
+
+_QUALIFIED_STAGES = frozenset({"qualifie", "qualified", "qualifie par estia", "preselectionne", "preselectionnee"})
+
+
+def _norm_stage(stage: str) -> str:
+    """Normalise un nom d'étape (décomposition Unicode + minuscules)."""
+    decomposed = unicodedata.normalize("NFD", (stage or "").lower())
+    return "".join(c for c in decomposed if unicodedata.category(c) != "Mn").strip()
+
+
+class StageUpdateRequest(BaseModel):
+    """Requête de changement d'étape d'un lead."""
+    odoo_lead_id: int = Field(..., description="ID du lead Odoo.")
+    new_stage: str = Field(..., description="Nouvelle étape (doit être une étape valide Odoo).")
+    name: Optional[str] = Field(None, description="Nom du porteur (optionnel).")
+    telephone: Optional[str] = Field(None, description="Téléphone du porteur (optionnel).")
+    email: Optional[str] = Field(None, description="Email du porteur (optionnel).")
+    language: str = Field("fr", description="Langue du porteur (fr/ar/darija).")
+    programme: Optional[str] = Field(None, description="Token de programme.")
+    opted_in_whatsapp: bool = Field(False, description="Consentement WhatsApp.")
+
+
+@router.post("/leads/stage")
+def update_lead_stage_and_notify(req: StageUpdateRequest) -> Dict[str, Any]:
+    """Déplace un lead Odoo vers une nouvelle étape et déclenche la notification.
+
+    Étapes de la requête :
+    1. Appelle update_lead_stage() dans Odoo (lecture old_stage, écriture new_stage).
+    2. Si ok, déclenche la notification appropriée (lead_qualified ou stage_changed).
+    3. Retourne le détail avec ancienne/nouvelle étape et résultats notification.
+
+    Dégradation gracieuse : si Odoo down, retourne ok:false.
+    """
+    try:
+        from backend.odoo.crm import update_lead_stage
+        from backend.notifications import get_service
+
+        # 1) Mettre à jour l'étape dans Odoo
+        update_result = update_lead_stage(req.odoo_lead_id, req.new_stage)
+        if not update_result.get("ok"):
+            logger.warning(
+                "[dashboard/leads/stage] Erreur Odoo lead %s : %s",
+                req.odoo_lead_id, update_result.get("error")
+            )
+            return {
+                "ok": False,
+                "error": update_result.get("error", "Erreur inconnue lors de la mise à jour Odoo"),
+                "notifications": {}
+            }
+
+        # 2) Déclencher la notification (réutilise la logique /crm/stage-changed)
+        lead_data = {
+            "name": req.name,
+            "telephone": req.telephone,
+            "email": req.email,
+            "language": req.language,
+        }
+        svc = get_service()
+        stage_norm = _norm_stage(req.new_stage)
+
+        if stage_norm in _QUALIFIED_STAGES:
+            notifs = svc.notify_lead_qualified(
+                lead_data, req.programme, opted_in_whatsapp=req.opted_in_whatsapp
+            )
+            trigger = "lead_qualified"
+        else:
+            old_stage = update_result.get("old_stage", "?")
+            notifs = svc.notify_stage_changed(
+                lead_data, old_stage, req.new_stage,
+                programme=req.programme, opted_in_whatsapp=req.opted_in_whatsapp,
+            )
+            trigger = "stage_changed"
+
+        logger.info(
+            "[dashboard/leads/stage] lead %s : %s → %s (trigger=%s)",
+            req.odoo_lead_id, update_result.get("old_stage"), req.new_stage, trigger
+        )
+
+        return {
+            "ok": True,
+            "old_stage": update_result.get("old_stage"),
+            "new_stage": update_result.get("new_stage"),
+            "trigger": trigger,
+            "notifications": notifs,
+        }
+
+    except Exception as exc:
+        logger.warning("[dashboard/leads/stage] Erreur interne : %s", exc)
+        return {
+            "ok": False,
+            "error": str(exc),
+            "notifications": {}
         }

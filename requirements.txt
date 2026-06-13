@@ -35,6 +35,11 @@ python-dotenv>=1.0.0
 # === Backend existant (scraping / embeddings locaux) ===
 sentence-transformers>=2.2.2
 PyPDF2>=3.0.0
+
+# === Fine-tuning embedding (PoC soutenance — scripts/train_embedding.py) ===
+# sentence-transformers (ci-dessus) embarque torch pour l'entraînement CPU/MNRL.
+# matplotlib : graphique comparatif avant/après (scripts/evaluate_embedding.py).
+matplotlib>=3.8.0
 beautifulsoup4>=4.13.0
 requests>=2.31.0
 tqdm>=4.65.0

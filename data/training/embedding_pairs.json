@@ -1,0 +1,236 @@
+[
+  {
+    "_comment": "Jeu de paires (question -> chunk) pour le fine-tuning de l'embedding model du RAG Station A. Chaque paire est un POSITIF : la question doit, après fine-tuning, récupérer le chunk associé. Les chunks sont des extraits FIDÈLES de data/knowledge-base/. Les questions couvrent le français (fr), l'arabe (ar) et la darija translittérée (darija) pour démontrer la robustesse multilingue. Champ 'programme' : Fikra | Twiza | B2G (INDH = partenariat Business-to-Government)."
+  },
+
+  {
+    "question": "C'est quoi le programme Fikra ?",
+    "lang": "fr",
+    "programme": "Fikra",
+    "chunk": "Fikra (« idée » en arabe) est le programme d'accompagnement de Station A dédié aux porteurs d'idées non encore concrétisées. Il s'adresse aux entrepreneurs en phase d'idéation, aux étudiants, chômeurs et salariés en reconversion qui ont une idée mais ne savent pas par où commencer."
+  },
+  {
+    "question": "ما هو برنامج فكرة؟",
+    "lang": "ar",
+    "programme": "Fikra",
+    "chunk": "Fikra (« idée » en arabe) est le programme d'accompagnement de Station A dédié aux porteurs d'idées non encore concrétisées. Il s'adresse aux entrepreneurs en phase d'idéation, aux étudiants, chômeurs et salariés en reconversion qui ont une idée mais ne savent pas par où commencer."
+  },
+  {
+    "question": "ach howa programme Fikra ?",
+    "lang": "darija",
+    "programme": "Fikra",
+    "chunk": "Fikra (« idée » en arabe) est le programme d'accompagnement de Station A dédié aux porteurs d'idées non encore concrétisées. Il s'adresse aux entrepreneurs en phase d'idéation, aux étudiants, chômeurs et salariés en reconversion qui ont une idée mais ne savent pas par où commencer."
+  },
+  {
+    "question": "J'ai une idée mais je ne sais pas par où commencer, quel programme me conseillez-vous ?",
+    "lang": "fr",
+    "programme": "Fikra",
+    "chunk": "Fikra (« idée » en arabe) est le programme d'accompagnement de Station A dédié aux porteurs d'idées non encore concrétisées. Il s'adresse aux entrepreneurs en phase d'idéation, aux étudiants, chômeurs et salariés en reconversion qui ont une idée mais ne savent pas par où commencer."
+  },
+  {
+    "question": "3andi fikra dyal mashrou3 walakin ma3reftch mnin nbda, ach ndir ?",
+    "lang": "darija",
+    "programme": "Fikra",
+    "chunk": "Fikra (« idée » en arabe) est le programme d'accompagnement de Station A dédié aux porteurs d'idées non encore concrétisées. Il s'adresse aux entrepreneurs en phase d'idéation, aux étudiants, chômeurs et salariés en reconversion qui ont une idée mais ne savent pas par où commencer."
+  },
+  {
+    "question": "Faut-il un diplôme pour rejoindre Fikra ?",
+    "lang": "fr",
+    "programme": "Fikra",
+    "chunk": "L'objectif de Fikra est de guider l'entrepreneur dès la première étincelle et de transformer une inspiration en entreprise florissante. Aucun diplôme n'est requis et il n'y a pas de limite d'âge pour candidater : Fikra mise sur le potentiel de chacun."
+  },
+  {
+    "question": "هل أحتاج إلى شهادة للالتحاق ببرنامج فكرة؟",
+    "lang": "ar",
+    "programme": "Fikra",
+    "chunk": "L'objectif de Fikra est de guider l'entrepreneur dès la première étincelle et de transformer une inspiration en entreprise florissante. Aucun diplôme n'est requis et il n'y a pas de limite d'âge pour candidater : Fikra mise sur le potentiel de chacun."
+  },
+  {
+    "question": "wach khass chi diplome bach ndkhol l Fikra ? w wach kayn chi 7ad dyal l3omr ?",
+    "lang": "darija",
+    "programme": "Fikra",
+    "chunk": "L'objectif de Fikra est de guider l'entrepreneur dès la première étincelle et de transformer une inspiration en entreprise florissante. Aucun diplôme n'est requis et il n'y a pas de limite d'âge pour candidater : Fikra mise sur le potentiel de chacun."
+  },
+  {
+    "question": "En quoi consiste l'accompagnement proposé par Fikra ?",
+    "lang": "fr",
+    "programme": "Fikra",
+    "chunk": "L'accompagnement Fikra comprend la structuration de l'idée et de la vision, du mentorat et un accompagnement pré-création, ainsi que des formations adaptées à la phase d'idéation."
+  },
+  {
+    "question": "wach kayn chi mentor li ghadi y3awnni nstructuri lfikra dyali f Fikra ?",
+    "lang": "darija",
+    "programme": "Fikra",
+    "chunk": "L'accompagnement Fikra comprend la structuration de l'idée et de la vision, du mentorat et un accompagnement pré-création, ainsi que des formations adaptées à la phase d'idéation."
+  },
+  {
+    "question": "Comment puis-je m'inscrire au programme Fikra ?",
+    "lang": "fr",
+    "programme": "Fikra",
+    "chunk": "Pour rejoindre le programme Fikra : créez un compte sur stationa.co, complétez votre profil entrepreneur, choisissez le programme Fikra parmi les programmes disponibles, soumettez votre candidature en ligne et attendez la confirmation de l'équipe Station A."
+  },
+  {
+    "question": "كيف أنضم إلى برنامج فكرة؟",
+    "lang": "ar",
+    "programme": "Fikra",
+    "chunk": "Pour rejoindre le programme Fikra : créez un compte sur stationa.co, complétez votre profil entrepreneur, choisissez le programme Fikra parmi les programmes disponibles, soumettez votre candidature en ligne et attendez la confirmation de l'équipe Station A."
+  },
+  {
+    "question": "kifash n9der nsajjel f programme Fikra ?",
+    "lang": "darija",
+    "programme": "Fikra",
+    "chunk": "Pour rejoindre le programme Fikra : créez un compte sur stationa.co, complétez votre profil entrepreneur, choisissez le programme Fikra parmi les programmes disponibles, soumettez votre candidature en ligne et attendez la confirmation de l'équipe Station A."
+  },
+
+  {
+    "question": "Qu'est-ce que Twiza Market ?",
+    "lang": "fr",
+    "programme": "Twiza",
+    "chunk": "Twiza Market est la première marketplace digitale solidaire du Maroc, dédiée aux entrepreneurs locaux. Le nom « Twiza » renvoie à la solidarité traditionnelle marocaine."
+  },
+  {
+    "question": "ما هي منصة تويزة ماركت؟",
+    "lang": "ar",
+    "programme": "Twiza",
+    "chunk": "Twiza Market est la première marketplace digitale solidaire du Maroc, dédiée aux entrepreneurs locaux. Le nom « Twiza » renvoie à la solidarité traditionnelle marocaine."
+  },
+  {
+    "question": "chnou hiya Twiza Market ?",
+    "lang": "darija",
+    "programme": "Twiza",
+    "chunk": "Twiza Market est la première marketplace digitale solidaire du Maroc, dédiée aux entrepreneurs locaux. Le nom « Twiza » renvoie à la solidarité traditionnelle marocaine."
+  },
+  {
+    "question": "Est-ce que Twiza Market est gratuit pour les femmes entrepreneures ?",
+    "lang": "fr",
+    "programme": "Twiza",
+    "chunk": "Sur Twiza Market, l'accès est totalement gratuit pour les femmes entrepreneures et pour les jeunes de moins de 35 ans. Un pack premium est disponible pour soutenir la communauté."
+  },
+  {
+    "question": "هل تويزة ماركت مجاني للنساء المقاولات والشباب؟",
+    "lang": "ar",
+    "programme": "Twiza",
+    "chunk": "Sur Twiza Market, l'accès est totalement gratuit pour les femmes entrepreneures et pour les jeunes de moins de 35 ans. Un pack premium est disponible pour soutenir la communauté."
+  },
+  {
+    "question": "ana mra w bghit nbi3 f Twiza Market, wach ghadi nkhalles chi haja wla majjani ?",
+    "lang": "darija",
+    "programme": "Twiza",
+    "chunk": "Sur Twiza Market, l'accès est totalement gratuit pour les femmes entrepreneures et pour les jeunes de moins de 35 ans. Un pack premium est disponible pour soutenir la communauté."
+  },
+  {
+    "question": "Quels services propose Twiza Market aux vendeurs ?",
+    "lang": "fr",
+    "programme": "Twiza",
+    "chunk": "Twiza Market offre une plateforme gratuite pour vendre produits et services, un forum de demandes pour augmenter la visibilité, et un écosystème solidaire avec un accompagnement post-création."
+  },
+  {
+    "question": "ach kat3ti Twiza Market l li bgha ybi3 lmontojat dyalou ?",
+    "lang": "darija",
+    "programme": "Twiza",
+    "chunk": "Twiza Market offre une plateforme gratuite pour vendre produits et services, un forum de demandes pour augmenter la visibilité, et un écosystème solidaire avec un accompagnement post-création."
+  },
+  {
+    "question": "Quels secteurs sont présents sur Twiza Market ?",
+    "lang": "fr",
+    "programme": "Twiza",
+    "chunk": "Les secteurs présents sur Twiza Market : produits agricoles et du terroir, arts du textile et artisanat, maquillage et cosmétiques naturels, produits de santé naturels, artisanat marocain traditionnel."
+  },
+  {
+    "question": "wach n9der nbi3 l3otour w l cosmétiques tabi3iya f Twiza Market ?",
+    "lang": "darija",
+    "programme": "Twiza",
+    "chunk": "Les secteurs présents sur Twiza Market : produits agricoles et du terroir, arts du textile et artisanat, maquillage et cosmétiques naturels, produits de santé naturels, artisanat marocain traditionnel."
+  },
+  {
+    "question": "Comment inscrire mon entreprise sur Twiza Market ?",
+    "lang": "fr",
+    "programme": "Twiza",
+    "chunk": "Pour vendre sur Twiza Market : créez un compte sur stationa.co, accédez à stationa.co/market, inscrivez votre entreprise gratuitement, puis publiez vos produits et services."
+  },
+  {
+    "question": "كيف أسجل مشروعي في تويزة ماركت؟",
+    "lang": "ar",
+    "programme": "Twiza",
+    "chunk": "Pour vendre sur Twiza Market : créez un compte sur stationa.co, accédez à stationa.co/market, inscrivez votre entreprise gratuitement, puis publiez vos produits et services."
+  },
+  {
+    "question": "kifash nsajjel cherka dyali f Twiza Market bach nbda nbi3 ?",
+    "lang": "darija",
+    "programme": "Twiza",
+    "chunk": "Pour vendre sur Twiza Market : créez un compte sur stationa.co, accédez à stationa.co/market, inscrivez votre entreprise gratuitement, puis publiez vos produits et services."
+  },
+
+  {
+    "question": "Qu'est-ce que le programme INDH Mohammedia ?",
+    "lang": "fr",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia est mené en partenariat avec l'Initiative Nationale pour le Développement Humain (INDH) sur le territoire de Mohammedia."
+  },
+  {
+    "question": "ما هو برنامج المبادرة الوطنية للتنمية البشرية بالمحمدية؟",
+    "lang": "ar",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia est mené en partenariat avec l'Initiative Nationale pour le Développement Humain (INDH) sur le territoire de Mohammedia."
+  },
+  {
+    "question": "chnou howa programme INDH dyal Mohammedia ?",
+    "lang": "darija",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia est mené en partenariat avec l'Initiative Nationale pour le Développement Humain (INDH) sur le territoire de Mohammedia."
+  },
+  {
+    "question": "Quel âge faut-il avoir pour candidater au programme INDH ?",
+    "lang": "fr",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia s'adresse aux porteurs de projets de 18 à 45 ans souhaitant créer ou formaliser une activité."
+  },
+  {
+    "question": "3andi 30 3am w bghit nformalisi nchati, wach n9der ndkhol l INDH ?",
+    "lang": "darija",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia s'adresse aux porteurs de projets de 18 à 45 ans souhaitant créer ou formaliser une activité."
+  },
+  {
+    "question": "ما هي الفئة المستهدفة من برنامج INDH؟",
+    "lang": "ar",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia s'adresse aux porteurs de projets de 18 à 45 ans souhaitant créer ou formaliser une activité."
+  },
+  {
+    "question": "Quels services offre le programme INDH aux porteurs de projets ?",
+    "lang": "fr",
+    "programme": "B2G",
+    "chunk": "Le programme INDH propose une formation entrepreneuriale, un appui à la formalisation et à la structuration de l'entreprise, et un accès au financement."
+  },
+  {
+    "question": "wach programme INDH kay3awn f tamwil w f formalisation dyal cherka ?",
+    "lang": "darija",
+    "programme": "B2G",
+    "chunk": "Le programme INDH propose une formation entrepreneuriale, un appui à la formalisation et à la structuration de l'entreprise, et un accès au financement."
+  },
+  {
+    "question": "Combien de projets ont été financés par le programme INDH à Mohammedia ?",
+    "lang": "fr",
+    "programme": "B2G",
+    "chunk": "Résultats du programme INDH Mohammedia : 144 projets financés, 16,7 millions de dirhams mobilisés au total, dont une contribution de l'INDH de 13,5 millions de dirhams."
+  },
+  {
+    "question": "كم عدد المشاريع التي مولها برنامج INDH بالمحمدية؟",
+    "lang": "ar",
+    "programme": "B2G",
+    "chunk": "Résultats du programme INDH Mohammedia : 144 projets financés, 16,7 millions de dirhams mobilisés au total, dont une contribution de l'INDH de 13,5 millions de dirhams."
+  },
+  {
+    "question": "ch7al mn mashrou3 tmewwel f INDH dyal Mohammedia w b ch7al dyal lflous ?",
+    "lang": "darija",
+    "programme": "B2G",
+    "chunk": "Résultats du programme INDH Mohammedia : 144 projets financés, 16,7 millions de dirhams mobilisés au total, dont une contribution de l'INDH de 13,5 millions de dirhams."
+  },
+  {
+    "question": "Le programme INDH est-il une initiative gouvernementale ?",
+    "lang": "fr",
+    "programme": "B2G",
+    "chunk": "Le programme INDH Mohammedia est mené en partenariat avec l'Initiative Nationale pour le Développement Humain (INDH) sur le territoire de Mohammedia."
+  }
+]

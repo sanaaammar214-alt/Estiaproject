@@ -67,3 +67,7 @@ Thumbs.db
 graphify-out/
 # Résultats de tests générés.
 test_results.json
+# Archive du rapport LaTeX — doublon du dossier source rapport_latex/.
+rapport_latex.zip
+# Cache de compilation TikZ (régénéré par LaTeX).
+rapport_latex/tikzcache/

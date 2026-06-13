@@ -1,0 +1,58 @@
+%==============================================================================
+%  INTRODUCTION GÉNÉRALE
+%==============================================================================
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+
+L'essor récent de l'intelligence artificielle générative a profondément modifié
+le rapport des organisations à l'information. En quelques années, les
+\acp{LLM} sont passés du statut de curiosité de laboratoire à celui d'outils
+opérationnels capables de comprendre une question formulée en langage naturel et
+d'y répondre de manière fluide. Cette capacité ouvre des perspectives
+considérables pour tous les métiers reposant sur la médiation d'un savoir : le
+support client, l'orientation, le conseil ou encore l'accompagnement. Toutefois,
+un \ac{LLM} utilisé seul présente une limite structurelle bien documentée : il
+peut produire des réponses plausibles mais fausses, les fameuses
+\textit{hallucinations}, et il ignore par construction les informations propres à
+une organisation donnée. C'est précisément pour dépasser cette limite qu'a émergé
+l'architecture \ac{RAG}, qui ancre les réponses du modèle dans une base
+documentaire maîtrisée. Le présent rapport s'inscrit dans ce courant et en
+propose une application concrète au domaine de l'incubation entrepreneuriale.
+
+Le projet a été réalisé au sein de \textbf{Station~A}, un incubateur marocain
+qui accompagne des porteurs de projets à travers une douzaine de programmes
+distincts. Cette diversité, qui fait la force de l'institution, engendre dans le
+même temps une difficulté concrète : un candidat se retrouve face à une offre
+foisonnante dont les critères d'éligibilité, les publics cibles et les modalités
+varient fortement. Il en résulte une charge importante pour les équipes, qui
+doivent répondre à des sollicitations répétitives, souvent formulées
+indifféremment en français, en arabe ou en darija, et qualifier manuellement
+chaque prospect avant de l'orienter. La problématique adressée par ce travail est
+donc la suivante : \textit{comment automatiser l'accueil, l'orientation et la
+qualification des porteurs de projets, dans leur langue, tout en garantissant la
+fiabilité des informations délivrées et en alimentant les outils de gestion
+internes ?}
+
+Pour répondre à cette question, nous avons conçu et développé \textbf{ESTIA},
+un assistant conversationnel intelligent. Concrètement, le travail réalisé couvre
+l'ensemble de la chaîne de valeur : la constitution d'une base de connaissances
+métier structurée, la mise en place d'un pipeline \ac{RAG} multilingue, le
+développement d'une \ac{API} et d'une interface Web, l'intégration d'un moteur de
+recommandation déterministe, la synchronisation des prospects vers un \ac{CRM}
+Odoo, un tableau de bord décisionnel et, enfin, une preuve de faisabilité de
+\textit{fine-tuning} de la couche d'\textit{embedding}. La contribution
+principale ne réside pas dans une innovation algorithmique isolée, mais dans
+l'\textbf{ingénierie d'un système complet, robuste et dégradant gracieusement},
+au service d'un besoin réel.
+
+Ce rapport est organisé en quatre chapitres. Le \textbf{premier chapitre}
+présente le contexte général du projet : l'organisme d'accueil, la problématique
+détaillée, l'étude de l'existant et la méthodologie de gestion adoptée. Le
+\textbf{deuxième chapitre} est consacré à l'analyse et à la conception : recueil
+des besoins, modélisation \ac{UML} et architecture logicielle. Le
+\textbf{troisième chapitre} justifie les choix technologiques retenus, du
+\ac{LLM} jusqu'aux outils d'industrialisation. Le \textbf{quatrième chapitre}
+détaille la réalisation, les tests et les résultats obtenus, fonctionnalité par
+fonctionnalité. Une conclusion générale dresse enfin le bilan du travail,
+en souligne les apports et les limites, et trace les perspectives d'évolution.

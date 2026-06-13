@@ -28,16 +28,16 @@ function avatarColor(name = "") {
 
 /** Badge coloré selon le statut CRM. */
 const STATUT_STYLES = {
-  "Nouveau lead":         { bg: "rgba(100,116,139,0.18)", color: "#94a3b8"  },
+  "Nouveau lead":         { bg: "rgba(100,116,139,0.12)", color: "#555555"  },
   "Qualifié par ESTIA":  { bg: "rgba(29,158,117,0.18)",  color: "#1D9E75"  },
   "En cours de traitement": { bg: "rgba(243,156,18,0.18)", color: "#F39C12" },
   "Inscrit au programme": { bg: "rgba(55,138,221,0.18)", color: "#378ADD"  },
-  "Converti":             { bg: "rgba(74,222,128,0.18)", color: "#4ade80"  },
+  "Converti":             { bg: "rgba(22,163,74,0.12)",  color: "#16a34a"  },
   // short labels (from mock / alternate API spellings)
-  "Nouveau":              { bg: "rgba(100,116,139,0.18)", color: "#94a3b8"  },
+  "Nouveau":              { bg: "rgba(100,116,139,0.12)", color: "#555555"  },
   "Qualifié":             { bg: "rgba(29,158,117,0.18)",  color: "#1D9E75"  },
   "En cours":             { bg: "rgba(243,156,18,0.18)",  color: "#F39C12"  },
-  "Gagné":                { bg: "rgba(74,222,128,0.18)",  color: "#4ade80"  },
+  "Gagné":                { bg: "rgba(22,163,74,0.12)",   color: "#16a34a"  },
   "Perdu":                { bg: "rgba(248,113,113,0.18)", color: "#f87171"  },
 };
 

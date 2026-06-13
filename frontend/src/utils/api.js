@@ -5,6 +5,23 @@
 export const API_URL =
   import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:8080";
 
+const api = {
+  async post(path, payload) {
+    const res = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = new Error(data?.error || `HTTP ${res.status}`);
+      error.response = { data };
+      throw error;
+    }
+    return { data };
+  },
+};
+
 /**
  * Détecte si un texte est rédigé en arabe / darija (graphie arabe).
  * Utilisé pour activer l'affichage RTL des bulles du bot.
@@ -145,39 +162,51 @@ export async function fetchDashboardPredictions() {
 }
 
 /**
- * Notifie un changement d'étape CRM (POST /crm/stage-changed).
+ * Change l'étape d'un lead dans Odoo CRM et déclenche les notifications.
  *
- * ⚠️ Ce hook déclenche les notifications transactionnelles (WhatsApp/Email) liées
- * au passage old_stage → new_stage. Il NE persiste PAS l'étape dans Odoo : la
- * table met à jour l'affichage de façon optimiste côté client.
+ * Persiste le changement d'étape dans Odoo CRM (via POST /dashboard/leads/stage) et
+ * déclenche les notifications transactionnelles (WhatsApp/Email).
  *
- * @param {{name: string, telephone?: string|null, email?: string|null,
- *   language?: string|null, programme?: string|null, old_stage: string,
- *   new_stage: string, opted_in_whatsapp?: boolean, odoo_lead_id?: number|null}} payload
- * @returns {Promise<{status: string, odoo_lead_id?: number|null, notifications: object|null}>}
+ * ⚠️ Validation locale : si odoo_lead_id est absent ou null, retourne immédiatement
+ * { ok: false, skipped: true, error: "..." } pour éviter une erreur 422 côté backend.
+ *
+ * @param {{odoo_lead_id?: number|null, new_stage: string, name?: string|null,
+ *   telephone?: string|null, email?: string|null, language?: string,
+ *   programme?: string|null, opted_in_whatsapp?: boolean}} payload
+ * @returns {Promise<{ok: boolean, skipped?: boolean, old_stage?: string, new_stage?: string,
+ *   trigger?: string, notifications?: object, error?: string}>}
  */
-export async function changeLeadStage(payload) {
-  const res = await fetch(`${API_URL}/crm/stage-changed`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    throw new Error(`Changement d'étape échoué (${res.status})`);
+export const changeLeadStage = async (payload) => {
+  if (!payload.odoo_lead_id) {
+    console.warn("changeLeadStage: pas d'odoo_lead_id, lead non synchronisé");
+    return { ok: false, skipped: true, error: "Pas d'odoo_lead_id (lead non synchronisé Odoo)" };
   }
-  return await res.json();
-}
+  try {
+    const response = await api.post("/dashboard/leads/stage", payload);
+    return response.data;
+  } catch (error) {
+    console.error("Erreur changement d'étape:", error);
+    return { ok: false, error: error.response?.data?.error || error.message };
+  }
+};
 
 /**
  * Génère un message marketing via ESTIA (repli « démo » côté backend si Claude indisponible).
- * @param {{segment: string, programme: string, canal: string}} payload
+ * @param {{type_message?: string, segment: string, programme: string, canal: string, langue?: string}} payload
  * @returns {Promise<{message: string, objet: string, cta: string, source: string}>}
  */
-export async function generateMarketingMessage(payload) {
+export async function generateMarketingMessage({ type_message, segment, programme, canal, langue } = {}) {
   const res = await fetch(`${API_URL}/dashboard/marketing/message`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    // Défauts alignés sur MarketingRequest (backend) : type "Promotion" et langue "fr".
+    body: JSON.stringify({
+      type_message: type_message || "Promotion",
+      segment,
+      programme,
+      canal,
+      langue: langue || "fr",
+    }),
   });
   if (!res.ok) {
     throw new Error(`Génération du message échouée (${res.status})`);
