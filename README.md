@@ -68,7 +68,7 @@ python scripts/setup_odoo.py
 
 ```bash
 # Terminal 1 — Backend
-uvicorn api.main:app --host 127.0.0.1 --port 8002
+uvicorn api.main:app --host 127.0.0.1 --port 8000
 
 # Terminal 2 — Frontend
 cd frontend && npm run dev

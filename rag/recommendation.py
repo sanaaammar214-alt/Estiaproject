@@ -161,6 +161,12 @@ def infer_programme(text: str) -> Optional[str]:
     if _has_any(t, ("projet social", "communautaire")) and _has_any(t, ("dossier", "financement")):
         return "Fundpreneur_INDH"
 
+    # 6 bis. INDH générique : mention de l'INDH sans déclencheur spécifique
+    # (ni Khemisset règle 1, ni dossier/financement social règle 6). Un simple
+    # « projet local rattaché à l'INDH » relève de l'accompagnement INDH de base.
+    if "indh" in t:
+        return "INDH"
+
     # 7. Banque projets: no idea or turnkey idea bank.
     if _has_any(t, ("banque projets", "banque de projets", "projet cle en main", "cle en main")):
         return "Banque_projets"

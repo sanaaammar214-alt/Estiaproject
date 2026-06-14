@@ -113,6 +113,14 @@ class TestCouvertureProgrammes(unittest.TestCase):
             "Fundpreneur_INDH",
         )
 
+    def test_indh_generique(self) -> None:
+        # Mention de l'INDH sans déclencheur spécifique (ni Khemisset, ni
+        # dossier/financement social) => programme INDH générique.
+        self.assertEqual(
+            infer_programme("projet local rattaché à l INDH"),
+            "INDH",
+        )
+
     def test_cfye_jeune_diplome(self) -> None:
         self.assertEqual(
             infer_programme("j'ai 25 ans, diplômé sans expérience, je veux démarrer mon activité"),

@@ -289,8 +289,10 @@ def answer_with_llm(
     user_texts.append(retrieval_query)  # question courante sans tag langue
     rec_token = infer_programme("\n".join(user_texts))
 
-    if rec_token and user_turn == 5:
-        # Message factice que le LLM considérera comme déjà dit
+    if rec_token and user_turn >= 5:
+        # Message factice que le LLM considérera comme déjà dit. Injecté pour
+        # TOUT tour >= 5 (et non le seul tour 5) afin que la recommandation
+        # reste cohérente même après la phase 2.
         fake_msg = AIMessage(
             content=(
                 f"[RECO] Le programme à recommander est {programme_label(rec_token)}. "

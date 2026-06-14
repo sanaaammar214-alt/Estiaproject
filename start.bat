@@ -23,8 +23,8 @@ if errorlevel 1 (
 ping -n 6 127.0.0.1 >nul
 
 echo.
-echo [2/3] Demarrage Backend FastAPI (port 8080)...
-start "ESTIA Backend" cmd /k "cd /d %ROOTDIR% && python -m uvicorn api.main:app --host 127.0.0.1 --port 8080"
+echo [2/3] Demarrage Backend FastAPI (port 8000)...
+start "ESTIA Backend" cmd /k "cd /d %ROOTDIR% && python -m uvicorn api.main:app --host 127.0.0.1 --port 8000"
 ping -n 4 127.0.0.1 >nul
 
 echo.
@@ -37,8 +37,8 @@ echo ============================================
 echo    ESTIA est pret !
 echo ============================================
 echo    Frontend  : http://localhost:5173
-echo    Backend   : http://127.0.0.1:8080
-echo    API docs  : http://127.0.0.1:8080/docs
+echo    Backend   : http://127.0.0.1:8000
+echo    API docs  : http://127.0.0.1:8000/docs
 echo    Dashboard : http://localhost:5173/dashboard
 echo    Odoo CRM  : http://localhost:8069  (admin / admin)
 echo ============================================

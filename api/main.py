@@ -65,7 +65,10 @@ _DARIJA_AR_MARKERS = ("واش", "بغيت", "بغينا", "شنو", "فين", "�
 # NB : on évite les marqueurs qui collisionnent avec des mots français courants.
 # « fin » a été retiré (« à la fin », « fin de projet », « enfin ») car il
 # déclenchait des faux positifs darija sur des phrases françaises.
-_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "labas", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kain", "kifash", "kifach", "afak", "wakha", "wa5a", "dyal", "mzyan", "mezian", "khoya", "sahbi", "zwin", "3afak", "fhad", "chwiya", "mamzyanch"}
+# « kain » retiré (« kain un probleme » est du français courant) — on garde
+# « kayn », moins ambigu. « labas » retiré car il apparaît dans des phrases
+# françaises/anglaises et déclenchait aussi des faux positifs.
+_DARIJA_LATIN_MARKERS = {"bghit", "bgit", "bghyt", "bghina", "chno", "chhal", "ch7al", "wach", "wash", "bzaf", "bzzaf", "bezzaf", "khdma", "khedma", "flous", "drari", "smiti", "kayn", "kifash", "kifach", "afak", "wakha", "wa5a", "dyal", "mzyan", "mezian", "khoya", "sahbi", "zwin", "3afak", "fhad", "chwiya", "mamzyanch"}
 
 def detect_language(text: str) -> str:
     if not text:
@@ -230,8 +233,11 @@ def chat(request: ChatRequest) -> ChatResponse:
     history = _get_history(session_id)
     try:
         result = answer(tagged_text, language=language, history=history)
-    except Exception as e:
-        raise HTTPException(500, str(e))
+    except Exception:
+        # On loggue la trace complète côté serveur mais on ne renvoie qu'un
+        # message générique au client (ne pas exposer le détail de l'exception).
+        logger.exception("Erreur pipeline RAG dans /chat")
+        raise HTTPException(500, "Erreur interne, réessayez plus tard")
     detailed = result.get("sources", [])
     _append_history(session_id, "user", text)
     _append_history(session_id, "bot", result["answer"])
@@ -312,9 +318,11 @@ def crm_stage_changed(request: StageChangedRequest) -> dict:
             )
             trigger = "stage_changed"
         return {"status": "processed", "trigger": trigger, "notifications": notifs}
-    except Exception as e:
-        logger.warning("Stage-changed error: %s", e)
-        return {"status": "error", "detail": str(e)}
+    except Exception:
+        # Trace complète côté serveur, message générique au client : on
+        # n'expose jamais le détail de l'exception (str(e)).
+        logger.exception("Erreur dans /crm/stage-changed")
+        return {"status": "error", "detail": "Erreur interne, réessayez plus tard"}
 
 @app.post("/profile", response_model=ProfileResponse)
 def profile(request: ProfileRequest) -> ProfileResponse:
@@ -332,9 +340,11 @@ def profile(request: ProfileRequest) -> ProfileResponse:
         response = llm.invoke([SystemMessage(content=PROFILE_SYSTEM_PROMPT), HumanMessage(content=f"Conversation :\n{convo}")])
         raw = response.content if isinstance(response.content, str) else str(response.content)
         data = _parse_json_object(raw)
-    except Exception as e:
-        logger.exception("LLM profile error")
-        raise HTTPException(500, f"Erreur analyse: {e}")
+    except Exception:
+        # On loggue la trace complète côté serveur mais on ne renvoie qu'un
+        # message générique au client (ne pas exposer le détail de l'exception).
+        logger.exception("Erreur analyse du profil dans /profile")
+        raise HTTPException(500, "Erreur lors de l'analyse du profil, réessayez plus tard")
     # 3. Construire la réponse
     besoin_val = _normalize_besoin(data.get("besoin"))
     email_val = data.get("email")

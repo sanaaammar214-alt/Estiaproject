@@ -3,7 +3,7 @@
 
 // URL de base lue depuis l'environnement Vite ; repli sur localhost en dev.
 export const API_URL =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:8080";
+  import.meta.env.VITE_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
 
 const api = {
   async post(path, payload) {
